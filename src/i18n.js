@@ -1,4 +1,8 @@
 const ta = {
+  Filters: 'வடிகட்டிகள்', 'Min price (₹)': 'குறைந்தபட்ச விலை (₹)', 'Max price (₹)': 'அதிகபட்ச விலை (₹)',
+  'Available only': 'கிடைக்கும் சேவைகள் மட்டும்', 'Apply filters': 'வடிகட்டிகளைப் பயன்படுத்து', Reset: 'மீட்டமை',
+  'Sort by': 'வரிசைப்படுத்து', Recommended: 'பரிந்துரைக்கப்பட்டவை', Newest: 'புதியவை',
+  'Price: low to high': 'விலை குறைவிலிருந்து அதிகம்', 'Price: high to low': 'விலை அதிகத்திலிருந்து குறைவு', Name: 'பெயர்',
   'Service photo (optional)': 'சேவைப் படம் (விருப்பம்)', 'Service photo': 'சேவைப் படம்',
   'Remove photo': 'படத்தை நீக்கு',
   'JPEG, PNG or WebP, up to 5 MB. Without a photo, the category image is shown.': 'JPEG, PNG அல்லது WebP, அதிகபட்சம் 5 MB. படம் இல்லையெனில் வகைப் படம் காட்டப்படும்.',

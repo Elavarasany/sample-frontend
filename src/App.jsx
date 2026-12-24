@@ -38,6 +38,10 @@ function ServiceImage({ post, className = '' }) {
   return <img className={`${className} ${uploaded ? 'uploaded-image' : ''}`} src={uploaded ? post.imageUrl : art(post.category)}
     alt="" onError={() => { if (uploaded) setFailed(post.imageUrl); }} />;
 }
+function Toggle({ checked, onChange, children, disabled = false }) {
+  return <label className="small-toggle"><input type="checkbox" role="switch" checked={checked} disabled={disabled}
+    onChange={e => onChange(e.target.checked)} /><span>{children}</span></label>;
+}
 const price = p => '₹' + p.price + ' / ' + p.unit;
 const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
 
@@ -225,26 +229,40 @@ function Home({ t, go, village }) {
 function ServiceCard({ post: p, t, go, pickup, drop }) {
   return <article className="service-card">
     <button className="service-summary" onClick={() => go('details', { post: p, pickup, drop })}>
-      <ServiceImage post={p} /><span><span className="pill">{t('Available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span><b>{price(p)}</b></span>
+      <ServiceImage post={p} /><span><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span><b>{price(p)}</b></span>
     </button>
-    <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button className="light" onClick={() => go('details', { post: p, pickup, drop })}>{t('Details')}</button><button onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
+    <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button className="light" onClick={() => go('details', { post: p, pickup, drop })}>{t('Details')}</button><button disabled={!p.available} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
   </article>;
 }
 
 function Search({ t, go, village, initial, query }) {
   const [q, setQ] = useState(query);
   const [category, setCategory] = useState(initial);
-  const [filter, setFilter] = useState('all');
-  const [data, error, retry] = useData(() => api.search({ category }), [category]);
+  const emptyFilters = { village: '', minPrice: '', maxPrice: '', availableOnly: true };
+  const [draft, setDraft] = useState(emptyFilters);
+  const [filters, setFilters] = useState(emptyFilters);
+  const [sort, setSort] = useState('recommended');
+  const [data, error, retry] = useData(() => api.search({ category, ...filters, sort }), [category, filters, sort]);
+  const changeFilter = (name, value) => setDraft(old => ({ ...old, [name]: value }));
   const term = q.trim().toLocaleLowerCase();
-  const results = [...(data || [])].filter(p => (filter !== 'today' || p.available) &&
-    (!term || [p.title, p.providerName, p.village, p.category, t(p.category)].some(v => v?.toLocaleLowerCase().includes(term))))
-    .sort((a, b) => Number(b.village === village) - Number(a.village === village));
+  const results = [...(data || [])].filter(p =>
+    (!term || [p.title, p.providerName, p.village, p.category, t(p.category)].some(v => v?.toLocaleLowerCase().includes(term))));
+  if (sort === 'recommended') results.sort((a, b) => Number(b.village === village) - Number(a.village === village));
   return <section className="stack"><h1>{t('Search Services')}</h1>
     <button className="light location-change" onClick={() => go('village')}><LocationPin /> {village} · {t('Change')}</button>
     <label>{t('Search Services')}<input type="search" placeholder={exampleText(t, 'Tractor')} value={q} onChange={e => setQ(e.target.value)} /></label>
     <select aria-label={t('Service type')} value={category} onChange={e => setCategory(e.target.value)}><option value="">{t('All categories')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select>
-    <div className="chips">{[['all', 'All'], ['today', 'Available Today']].map(([f, label]) => <button key={f} className={filter === f ? 'selected' : 'light'} onClick={() => setFilter(f)}>{t(label)}</button>)}</div>
+    <details className="search-filters"><summary>{t('Filters')}</summary>
+      <form onSubmit={e => { e.preventDefault(); setFilters({ ...draft }); }}>
+        <label>{t('Village')}<input value={draft.village} onChange={e => changeFilter('village', e.target.value)} placeholder={exampleText(t, village)} /></label>
+        <div className="row"><label>{t('Min price (₹)')}<input type="number" min="0" step="0.01" value={draft.minPrice} onChange={e => changeFilter('minPrice', e.target.value)} /></label>
+          <label>{t('Max price (₹)')}<input type="number" min={draft.minPrice || '0'} step="0.01" value={draft.maxPrice} onChange={e => changeFilter('maxPrice', e.target.value)} /></label></div>
+        <Toggle checked={draft.availableOnly} onChange={v => changeFilter('availableOnly', v)}>{t('Available only')}</Toggle>
+        <div className="row"><button>{t('Apply filters')}</button><button type="button" className="light" onClick={() => { setDraft(emptyFilters); setFilters({ ...emptyFilters }); }}>{t('Reset')}</button></div>
+      </form></details>
+    <label>{t('Sort by')}<select value={sort} onChange={e => setSort(e.target.value)}>
+      {[['recommended', 'Recommended'], ['newest', 'Newest'], ['priceLow', 'Price: low to high'], ['priceHigh', 'Price: high to low'], ['name', 'Name']].map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+    </select></label>
     <p>{t('Services found')} · {results.length}</p><DataState data={data} error={error} retry={retry} t={t} />
     {results.map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}
   </section>;
@@ -252,10 +270,10 @@ function Search({ t, go, village, initial, query }) {
 
 function Details({ t, back, go, post: p, pickup, drop }) {
   return <section className="stack"><ScreenTitle title="Service Details" back={back} t={t} />
-    <ServiceImage post={p} className="detail-image" /><span className="pill">{t('Available')}</span>
+    <ServiceImage post={p} className="detail-image" /><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span>
     <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p><h2>{price(p)}</h2>
     <h2>{t('What is included')}</h2><p>{p.about || t('Contact the provider for details.')}</p>
-    <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call Provider')}</a><button onClick={() => go('request', { post: p, pickup, drop })}>{t('Request Service')}</button></div>
+    <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call Provider')}</a><button disabled={!p.available} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request Service')}</button></div>
   </section>;
 }
 
@@ -342,6 +360,7 @@ function PostForm({ t, toast, village, post, done }) {
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState(post?.category || '');
   const [unit, setUnit] = useState(post?.unit || '');
+  const [available, setAvailable] = useState(post?.available ?? true);
   const [file, setFile] = useState(null);
   const fileInput = useRef(null);
   const [preview, setPreview] = useState('');
@@ -370,7 +389,7 @@ function PostForm({ t, toast, village, post, done }) {
   const submit = async e => {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
-    const body = { ...fields, price: Number(fields.price), lat: post?.lat, lng: post?.lng, available: post?.available ?? true };
+    const body = { ...fields, price: Number(fields.price), lat: post?.lat, lng: post?.lng, available };
     setBusy(true);
     try {
       let savedUrl = imageUrl;
@@ -400,24 +419,26 @@ function PostForm({ t, toast, village, post, done }) {
     {(preview || imageUrl) && <div className="photo-preview"><img src={preview || imageUrl} alt={t('Service photo')} />
       <button type="button" className="light" onClick={() => { setFile(null); setImageUrl(null); if (fileInput.current) fileInput.current.value = ''; }}>{t('Remove photo')}</button></div>}
     <small>{t('JPEG, PNG or WebP, up to 5 MB. Without a photo, the category image is shown.')}</small>
+    <Toggle checked={available} onChange={setAvailable}>{t('Available')}</Toggle>
     <button disabled={busy}>{t(post ? 'Save changes' : 'Publish service')}</button>
   </form>;
 }
 
 function MyPosts({ t, toast, edit }) {
   const [data, error, retry] = useData(() => api.myPosts(), []);
-  const update = async (p, remove) => {
+  const [busy, setBusy] = useState(null);
+  const update = async (p, available, remove = false) => {
+    setBusy(p.id);
     try {
       if (remove) await api.deletePost(p.id);
-      else await api.updatePost(p.id, { category: p.category, title: p.title, providerName: p.providerName, phone: p.phone,
-        village: p.village, lat: p.lat, lng: p.lng, price: p.price, unit: p.unit, about: p.about, imageUrl: p.imageUrl, available: !p.available });
+      else await api.setAvailability(p.id, available);
       retry();
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message); } finally { setBusy(null); }
   };
   return <div className="stack"><DataState data={data} error={error} retry={retry} t={t} />
     {data?.map(p => <article key={p.id} className="stack"><ServiceImage post={p} /><h2>{p.title}</h2><p>{price(p)} · {p.village}</p>
-      <button className={p.available ? 'selected' : 'light'} onClick={() => update(p, false)}>{t(p.available ? 'Available Today' : 'Not available')}</button>
-      <div className="row"><button className="light" onClick={() => edit(p)}>{t('Edit')}</button><button className="light" onClick={() => { if (window.confirm(t('Remove this post?'))) update(p, true); }}>{t('Remove post')}</button></div>
+      <Toggle checked={p.available} disabled={busy === p.id} onChange={v => update(p, v)}>{t(p.available ? 'Available' : 'Not available')}</Toggle>
+      <div className="row"><button className="light" onClick={() => edit(p)}>{t('Edit')}</button><button className="light" onClick={() => { if (window.confirm(t('Remove this post?'))) update(p, false, true); }}>{t('Remove post')}</button></div>
     </article>)}
   </div>;
 }

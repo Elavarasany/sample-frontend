@@ -78,6 +78,7 @@ export const api = {
   myPosts: () => auth('/api/services/mine'),
   createPost: (body) => auth('/api/services', { method: 'POST', body }),
   updatePost: (id, body) => auth(`/api/services/${id}`, { method: 'PUT', body }),
+  setAvailability: (id, available) => auth(`/api/services/${id}/availability`, { method: 'PATCH', body: { available } }),
   deletePost: (id) => auth(`/api/services/${id}`, { method: 'DELETE' }),
   reportPost: (id) => auth(`/api/services/${id}/report`, { method: 'POST' }),
   sendRequest: (body) => auth('/api/requests', { method: 'POST', body }),
