@@ -163,9 +163,26 @@ art.mechanic =
   p('M290 193h31m-31 10h31m-31 10h31','none',3);
 
 if (Object.keys(art).length !== 12) throw new Error('Expected twelve illustrations');
+// Primary paint, secondary paint, and a subtle backdrop for each category.
+const palettes = {
+  coolie:      ['#b87545', '#d3b893', '#f4ece0'],
+  tractor:     ['#39864b', '#b8d1e7', '#e8f1e5'],
+  goods:       ['#317bb9', '#9fc6df', '#e6eff5'],
+  spray:       ['#25877b', '#a9d4c4', '#e3f1e9'],
+  harvester:   ['#c94b36', '#e8b955', '#f5e9da'],
+  jcb:         ['#f2bd23', '#b8d1e7', '#f7efd5'],
+  mason:       ['#b94f38', '#ddb68d', '#f4e7db'],
+  electrician:['#397ac1', '#edc44c', '#e7edf7'],
+  plumber:     ['#218a9b', '#a8d6dd', '#e2f0f1'],
+  carpenter:   ['#97633d', '#d5b38c', '#f2e9dc'],
+  mechanic:    ['#69578e', '#aebdcc', '#ece8f3'],
+  bike:        ['#f14b16', '#b8d1e7', '#f2eee5'],
+};
 for (const [name, shapes] of Object.entries(art)) {
-  const backdrop = `<path d="M38 173q-8-51 44-84 42-29 91-18 53-25 111-1 61 24 74 81 10 45-27 73-37 24-94 14L97 242q-48-4-59-69Z" fill="#f2eee5" stroke="none"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img"><title>${name}</title><rect width="400" height="300" fill="${white}"/>${backdrop}<g stroke="${ink}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${shapes}${ground}</g></svg>\n`;
+  const [primary, secondary, backdropColor] = palettes[name];
+  const painted = shapes.replaceAll(orange, primary).replaceAll(blue, secondary);
+  const backdrop = `<path d="M38 173q-8-51 44-84 42-29 91-18 53-25 111-1 61 24 74 81 10 45-27 73-37 24-94 14L97 242q-48-4-59-69Z" fill="${backdropColor}" stroke="none"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img"><title>${name}</title><rect width="400" height="300" fill="${white}"/>${backdrop}<g stroke="${ink}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${painted}${ground}</g></svg>\n`;
   fs.writeFileSync(path.join(out, name+'.svg'),svg);
 }
 
