@@ -13,9 +13,9 @@ export default function MobileLogin({ t, onClose, onSuccess }) {
 
   async function send(event) {
     event.preventDefault();
-    const value = phone.replace(/[\\s()-]/g, '');
+    const value = phone.replace(/[\s()-]/g, '');
     const number = value.startsWith('+') ? value : value.length === 10 ? '+91' + value : '';
-    if (!/^\\+[1-9]\\d{7,14}$/.test(number)) { setError(t('Enter a valid mobile number.')); return; }
+    if (!/^\\+[1-9]\d{7,14}$/.test(number)) { setError(t('Enter a valid mobile number.')); return; }
     setBusy(true); setError('');
     try {
       const auth = getFirebaseAuth();
@@ -29,7 +29,7 @@ export default function MobileLogin({ t, onClose, onSuccess }) {
 
   async function verify(event) {
     event.preventDefault();
-    if (!/^\\d{6}$/.test(otp)) { setError(t('Enter the 6-digit OTP.')); return; }
+    if (!/^\d{6}$/.test(otp)) { setError(t('Enter the 6-digit OTP.')); return; }
     setBusy(true); setError('');
     try {
       const result = await confirmation.confirm(otp);
@@ -51,7 +51,7 @@ export default function MobileLogin({ t, onClose, onSuccess }) {
         <button className="welcome-login-submit" disabled={busy}>{busy ? t('Sending…') : t('Send OTP')}</button>
       </form> : <form onSubmit={verify}>
         <label htmlFor="welcome-otp">{t('Enter 6-digit OTP')}</label>
-        <input id="welcome-otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))} maxLength={6} required />
+        <input id="welcome-otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} maxLength={6} required />
         <button className="welcome-login-submit" disabled={busy || otp.length !== 6}>{busy ? t('Verifying…') : t('Verify & login')}</button>
         <button className="welcome-login-resend" type="button" onClick={() => { setConfirmation(null); setOtp(''); verifier.current?.clear(); verifier.current = null; }}>{t('Change number / resend')}</button>
       </form>}
