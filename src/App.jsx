@@ -75,6 +75,11 @@ const movedEnough = (a, b) => {
 
 const exampleText = (t, example) => t('Example') + ': ' + t(example);
 const digitsOnly = e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10); };
+const emptyProfile = { name: '', phone: '', village: '', landmark: '' };
+const readProfile = () => {
+  try { return { ...emptyProfile, ...JSON.parse(localStorage.getItem('vs-profile') || '{}') }; }
+  catch { return { ...emptyProfile }; }
+};
 const localDateTime = date => {
   const pad = n => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -171,6 +176,7 @@ function ScreenTitle({ title, back, t, subtitle }) {
 }
 
 export default function App() {
+  const [profile, setProfile] = useState(readProfile);
   const [lang, setLang] = useState(() => localStorage.getItem('vs-lang') || 'en');
   const [village, setVillage] = useState(() => localStorage.getItem('vs-village') || VILLAGES[0]);
   const [location, setLocation] = useState(null);
@@ -214,7 +220,16 @@ export default function App() {
   }, [message]);
   const language = value => { localStorage.setItem('vs-lang', value); setLang(value); document.documentElement.lang = value; };
   const chooseVillage = value => { localStorage.setItem('vs-village', value); setVillage(value); };
-  const shared = { t, go, back, toast, village, location, setLocation, radiusKm, setRadiusKm };
+  const saveProfile = value => {
+    try {
+      if (value) localStorage.setItem('vs-profile', JSON.stringify(value));
+      else localStorage.removeItem('vs-profile');
+      setProfile(value || { ...emptyProfile });
+      toast(value ? 'Profile saved' : 'Profile cleared');
+      return true;
+    } catch { toast('Could not save profile on this device'); return false; }
+  };
+  const shared = { t, go, back, toast, village, location, setLocation, radiusKm, setRadiusKm, profile };
   const nav = ['home', 'search', 'requests', 'provide', 'settings', 'notifications'].includes(screen.name);
   const unread = notifications.filter(item => !item.read).length;
   return <main className={screen.name === 'welcome' ? 'welcome-shell' : nav ? 'with-nav' : ''}>
@@ -235,6 +250,7 @@ export default function App() {
     {screen.name === 'provide' && <Provide key={screen.tab || 'default'} {...shared} initialTab={screen.tab} />}
     {screen.name === 'taxi' && <Taxi {...shared} />}
     {screen.name === 'settings' && <section className="stack"><h1>{t('Settings')}</h1>
+      <ProfileSettings t={t} profile={profile} save={saveProfile} />
       <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
       <button className="light" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{t('Language')} · English / தமிழ்</button>
       <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
@@ -357,7 +373,7 @@ function Details({ t, back, go, post: p, pickup, drop }) {
   </section>;
 }
 
-function RequestForm({ t, back, go, toast, post, village, pickup, drop }) {
+function RequestForm({ t, back, go, toast, post, village, pickup, drop, profile }) {
   const [timing, setTiming] = useState('now');
   const [scheduled, setScheduled] = useState('');
   const [busy, setBusy] = useState(false);
@@ -380,10 +396,10 @@ function RequestForm({ t, back, go, toast, post, village, pickup, drop }) {
   return <section className="stack"><ScreenTitle title="Request Service" back={back} t={t} />
     <div className="selected-service"><ServiceImage post={post} /><div><h2>{post.title}</h2><p>{post.providerName} · {price(post)}</p></div></div>
     <form onSubmit={submit}>
-      <label>{t('Your name')}<input name="name" required maxLength="40" placeholder={exampleText(t, 'Muthu Kumar')} /></label>
-      <label>{t('Mobile number')}<input name="phone" type="tel" inputMode="numeric" maxLength={10} onInput={digitsOnly} required pattern="[6-9][0-9]{9}" placeholder={exampleText(t, '9876543210')} /></label>
+      <label>{t('Your name')}<input name="name" required maxLength="40" defaultValue={profile.name} placeholder={exampleText(t, 'Muthu Kumar')} /></label>
+      <label>{t('Mobile number')}<input name="phone" type="tel" inputMode="numeric" maxLength={10} onInput={digitsOnly} required pattern="[6-9][0-9]{9}" defaultValue={profile.phone} placeholder={exampleText(t, '9876543210')} /></label>
       {post.category === 'Bike Taxi' && <><label>{t('Pickup place')}<input name="pickup" required defaultValue={pickup} maxLength="100" placeholder={exampleText(t, 'Village bus stop')} /></label><label>{t('Drop place')}<input name="drop" required defaultValue={drop} maxLength="100" placeholder={exampleText(t, 'Government hospital')} /></label></>}
-      <label>{t('Landmark')}<input name="landmark" maxLength="100" placeholder={exampleText(t, 'Near the village bus stop')} /></label>
+      <label>{t('Landmark')}<input name="landmark" maxLength="100" defaultValue={profile.landmark} placeholder={exampleText(t, 'Near the village bus stop')} /></label>
       <h2>{t('When do you need it?')}</h2><div className="chips">
         {[['now', 'Now'], ['later', 'Schedule for later']].map(([value, label]) => <button type="button" key={value} aria-pressed={timing === value} className={timing === value ? 'selected' : 'light'} onClick={() => setTiming(value)}>{t(label)}</button>)}
       </div>
@@ -414,7 +430,7 @@ function RequestList({ t, toast }) {
   </section>;
 }
 
-function Provide({ t, toast, village, initialTab }) {
+function Provide({ t, toast, village, initialTab, profile }) {
   const [tab, setTab] = useState(initialTab || 'Post service');
   const [editing, setEditing] = useState(null);
   const [available, setAvailable] = useState(true);
@@ -427,7 +443,7 @@ function Provide({ t, toast, village, initialTab }) {
     </div>
     <div className="chips">{['Post service', 'My posts', 'Incoming'].map(x => <button key={x} disabled={saving} className={tab === x ? 'selected' : 'light'} onClick={() => select(x)}>{t(x === 'Incoming' ? 'Requests' : x)}</button>)}</div>
     {tab === 'Post service' && <PostForm key={editing?.id || 'new'} t={t} toast={toast} village={village} post={editing} done={done}
-      available={available} setSaving={setSaving} />}
+      available={available} setSaving={setSaving} profile={profile} />}
     {tab === 'My posts' && <MyPosts t={t} toast={toast} edit={p => { setEditing(p); setAvailable(p.available); setTab('Post service'); }} />}
     {tab === 'Incoming' && <Incoming t={t} toast={toast} />}
   </section>;
@@ -449,7 +465,7 @@ function Notifications({ t, items, go }) {
   </section>;
 }
 
-function PostForm({ t, toast, village, post, done, available, setSaving }) {
+function PostForm({ t, toast, village, post, done, available, setSaving, profile }) {
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState(post?.category || '');
   const [unit, setUnit] = useState(post?.unit || '');
@@ -507,13 +523,14 @@ function PostForm({ t, toast, village, post, done, available, setSaving }) {
     catch (err) { toast(err.message); setBusy(false); setSaving(false); }
   };
   const examples = { title: '45 HP Tractor with Cultivator', providerName: 'Ramesh Kumar', phone: '9876543210', price: '650', about: 'Tractor with cultivator for paddy fields.' };
-  const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={post?.[name] ?? ''} placeholder={exampleText(t, examples[name])} {...props} /></label>;
+  const defaults = { providerName: profile.name, phone: profile.phone };
+  const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={post?.[name] ?? defaults[name] ?? ''} placeholder={exampleText(t, examples[name])} {...props} /></label>;
   return <form onSubmit={submit}>
     <label>{t('Service type')}<select name="category" required value={category} onChange={changeCategory}><option value="" disabled>{exampleText(t, 'Tractor Rental')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label>
     {input('title', 'Service title', { required: true, maxLength: 60 })}
     {input('providerName', 'Your name', { required: true, maxLength: 40 })}
     {input('phone', 'Mobile number', { type: 'tel', inputMode: 'numeric', maxLength: 10, onInput: digitsOnly, required: true, pattern: '[6-9][0-9]{9}' })}
-    <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || ''} placeholder={exampleText(t, village)} /></label>
+    <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || profile.village || ''} placeholder={exampleText(t, village)} /></label>
     <div className="location-controls"><button type="button" className="light location-change" disabled={locating} onClick={captureLocation}>
       <LocationPin />{t(locating ? 'Getting location…' : position ? 'Update service location' : 'Add service location')}</button>
       {position && <button type="button" className="link" onClick={() => setPosition(null)}>{t('Remove location')}</button>}</div>
@@ -585,6 +602,26 @@ function Taxi({ t, go, back, location, setLocation, radiusKm, setRadiusKm, toast
     {data?.filter(p => !location || p.distanceKm != null).map(p => <article key={p.id} className="stack"><div className="selected-service"><ServiceImage post={p} /><div><h2>{p.providerName}</h2><p>{p.village} · {price(p)}</p><DistanceBadge km={p.distanceKm} t={t} /></div></div>
       <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button disabled={!pickup.trim() || !drop.trim()} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
     </article>)}
+  </section>;
+}
+
+function ProfileSettings({ t, profile, save }) {
+  const [draft, setDraft] = useState(profile);
+  const change = (key, value) => setDraft(old => ({ ...old, [key]: value }));
+  const submit = e => {
+    e.preventDefault();
+    save(Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()])));
+  };
+  return <section className="stack"><h2>{t('My profile')}</h2>
+    <p>{t('Save details on this device to fill future requests and service posts.')}</p>
+    <form onSubmit={submit}>
+      <label>{t('Your name')}<input value={draft.name} maxLength={40} onChange={e => change('name', e.target.value)} placeholder={exampleText(t, 'Muthu Kumar')} /></label>
+      <label>{t('Mobile number')}<input type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" value={draft.phone} onChange={e => change('phone', e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder={exampleText(t, '9876543210')} /></label>
+      <label>{t('Village')}<input value={draft.village} maxLength={60} onChange={e => change('village', e.target.value)} /></label>
+      <label>{t('Landmark')}<input value={draft.landmark} maxLength={100} onChange={e => change('landmark', e.target.value)} placeholder={exampleText(t, 'Near the village bus stop')} /></label>
+      <button>{t('Save profile')}</button>
+      <button type="button" className="light" onClick={() => { if (save(null)) setDraft({ ...emptyProfile }); }}>{t('Clear profile')}</button>
+    </form>
   </section>;
 }
 

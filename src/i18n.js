@@ -1,4 +1,8 @@
 const ta = {
+  'My profile': 'என் சுயவிவரம்', 'Save profile': 'சுயவிவரத்தைச் சேமி', 'Clear profile': 'சுயவிவரத்தை அழி',
+  'Save details on this device to fill future requests and service posts.': 'அடுத்த கோரிக்கைகள் மற்றும் சேவைப் பதிவுகளுக்கு இந்தச் சாதனத்தில் விவரங்களைச் சேமிக்கவும்.',
+  'Profile saved': 'சுயவிவரம் சேமிக்கப்பட்டது', 'Profile cleared': 'சுயவிவரம் அழிக்கப்பட்டது',
+  'Could not save profile on this device': 'இந்தச் சாதனத்தில் சுயவிவரத்தைச் சேமிக்க முடியவில்லை',
   'About your service (optional)': 'உங்கள் சேவை பற்றி (விருப்பம்)', 'Choose photo': 'படத்தைத் தேர்ந்தெடுக்கவும்',
   'Select an image from your device': 'உங்கள் சாதனத்திலிருந்து படத்தைத் தேர்ந்தெடுக்கவும்',
   Now: 'இப்போது', 'Schedule for later': 'பின்னர் திட்டமிடு', 'Date and time': 'தேதி மற்றும் நேரம்',
