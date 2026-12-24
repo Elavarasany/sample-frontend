@@ -1,0 +1,20 @@
+const ta = {
+  Home: 'முகப்பு', Search: 'தேடல்', Provide: 'வழங்கு', Requests: 'கோரிக்கைகள்', Settings: 'அமைப்புகள்',
+  'Service categories': 'சேவை வகைகள்', 'All': 'அனைத்தும்', 'Search name or village': 'பெயர் அல்லது கிராமம் தேடுக',
+  Call: 'அழை', Request: 'கோரிக்கை', Report: 'புகார்', 'No services found.': 'சேவைகள் இல்லை.',
+  'Loading… the server may take a minute to wake.': 'ஏற்றுகிறது… ஒரு நிமிடம் ஆகலாம்.',
+  'Post service': 'சேவை பதிவு', 'My posts': 'என் பதிவுகள்', Incoming: 'வந்தவை', 'Service type': 'சேவை வகை',
+  'Service title': 'சேவையின் பெயர்', 'Your name': 'உங்கள் பெயர்', 'Mobile number': 'கைபேசி எண்', Village: 'கிராமம்',
+  'Price (₹)': 'விலை (₹)', Per: 'அளவு', 'About your service': 'சேவை பற்றி', Publish: 'வெளியிடு', Edit: 'திருத்து',
+  Delete: 'நீக்கு', Available: 'கிடைக்கும்', 'Not available': 'கிடைக்காது', 'Pickup place': 'ஏறும் இடம்',
+  'Drop place': 'இறங்கும் இடம்', 'When?': 'எப்போது?', Details: 'விவரம்', 'Send request': 'கோரிக்கை அனுப்பு',
+  'Request sent': 'கோரிக்கை அனுப்பப்பட்டது', Accept: 'ஏற்கிறேன்', Decline: 'மறுக்கிறேன்', Cancel: 'ரத்து',
+  Back: 'பின்செல்', 'Nothing here yet.': 'இன்னும் எதுவும் இல்லை.', Language: 'மொழி', 'Recovery code': 'மீட்புக் குறியீடு',
+  Restore: 'மீட்டமை', 'Use my location': 'என் இருப்பிடத்தைப் பயன்படுத்து', 'Location added': 'இருப்பிடம் சேர்க்கப்பட்டது',
+  PENDING: 'நிலுவையில்', ACCEPTED: 'ஏற்கப்பட்டது', DECLINED: 'மறுக்கப்பட்டது', CANCELLED: 'ரத்தானது',
+  Saved: 'சேமிக்கப்பட்டது', 'Location not available': 'இருப்பிடம் கிடைக்கவில்லை', Reported: 'புகார் பதிவானது',
+  'Coolie / Labour': 'கூலி ஆட்கள்', 'Tractor Rental': 'டிராக்டர் வாடகை', 'Goods Vehicle': 'சரக்கு வாகனம்',
+  'Spray Machine': 'மருந்து தெளிப்பான்', Harvester: 'அறுவடை இயந்திரம்', JCB: 'ஜேசிபி', Mason: 'கொத்தனார்',
+  Electrician: 'மின் பணியாளர்', Plumber: 'குழாய் பணியாளர்', Carpenter: 'தச்சர்', Mechanic: 'மெக்கானிக்', 'Bike Taxi': 'பைக் டாக்ஸி',
+};
+export const translator = (lang) => (s) => (lang === 'ta' && ta[s]) || s;

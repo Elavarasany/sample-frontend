@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #faf5ea; color: #233b25; font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 430px; margin: auto; padding: calc(12px + env(safe-area-inset-top)) 16px 96px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1, h2, p { margin: 0; } h1 { font-size: 20px; } h2 { font-size: 17px; }
+button, .btn, input, select, textarea { font: inherit; min-height: 46px; border-radius: 8px; padding: 8px 12px; width: 100%; }
+button, .btn { border: 0; background: #1b4332; color: #fff; font-weight: 600; text-align: center; text-decoration: none; display: grid; place-items: center; }
+header button { width: auto; }
+button.light, .btn.light { background: #edf4e6; color: #1f3a22; border: 1px solid #e2d9c8; }
+button.link { background: none; color: #566b58; min-height: 32px; }
+button:disabled { opacity: .5; }
+input, select, textarea { border: 1px solid #b8ad99; background: #fff; color: inherit; }
+label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+form, article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+article { background: #fff; border: 1px solid #e2d9c8; border-radius: 10px; padding: 14px; }
+img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tile { background: #fff; color: inherit; border: 1px solid #e2d9c8; padding: 6px; font-size: 13px; align-content: start; }
+nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1px solid #e2d9c8; padding-bottom: env(safe-area-inset-bottom); }
+nav button { background: none; color: #566b58; font-size: 12px; padding: 4px; min-height: 58px; }
+nav button.on { background: #edf4e6; color: #1b4332; }
+.toast { position: fixed; bottom: 76px; left: 16px; right: 16px; background: #233b25; color: #fff; padding: 12px; border-radius: 8px; text-align: center; }
