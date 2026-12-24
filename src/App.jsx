@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, getPosition } from './api.js';
 import { translator } from './i18n.js';
 import { mergeNotifications, readNotifications, saveNotifications } from './notifications.js';
+import Welcome from './Welcome.jsx';
 
 const CATEGORIES = ['Coolie / Labour', 'Tractor Rental', 'Goods Vehicle', 'Spray Machine', 'Harvester', 'JCB', 'Mason', 'Electrician', 'Plumber', 'Carpenter', 'Mechanic', 'Bike Taxi'];
 const ART = ['coolie', 'tractor', 'goods', 'spray', 'harvester', 'jcb', 'mason', 'electrician', 'plumber', 'carpenter', 'mechanic', 'bike'];
@@ -206,15 +207,8 @@ export default function App() {
   const shared = { t, go, back, toast, village, location, setLocation, radiusKm, setRadiusKm };
   const nav = ['home', 'search', 'requests', 'provide', 'settings', 'notifications'].includes(screen.name);
   const unread = notifications.filter(item => !item.read).length;
-  return <main className={nav ? 'with-nav' : ''}>
-    {screen.name === 'welcome' && <section className="welcome">
-      <div className="welcome-hero"><img src="/art/village-field.jpg" alt="" /><h1>Village Seva</h1><p>{t('Find local workers and equipment easily')}</p><span className="pill">{t('No registration • No password needed')}</span></div>
-      <div><h2>{t('Choose your language')}</h2><div className="choices">
-        {['en', 'ta'].map(l => <button key={l} className={lang === l ? 'selected' : 'light'} onClick={() => language(l)}>{l === 'en' ? 'English' : 'தமிழ்'}</button>)}
-      </div></div>
-      <button onClick={() => go('village')}>{t('Start')} →</button>
-      <button className="link" onClick={() => go('home')}>{t('Skip')}</button>
-    </section>}
+  return <main className={screen.name === 'welcome' ? 'welcome-shell' : nav ? 'with-nav' : ''}>
+    {screen.name === 'welcome' && <Welcome {...{ t, lang, language }} start={() => go('village')} skip={() => go('home')} />}
     {screen.name === 'village' && <VillageScreen {...shared} back={back} choose={value => { chooseVillage(value); go('home'); }} />}
     {nav && <header><div className="brand"><img className="brand-mark" src="/village-seva-logo.png" alt="" /><b>Village Seva</b></div><div className="header-actions">
       <button className="light header-action" onClick={() => go('village')}><LocationPin /> <span>{village}</span> ▾</button>
