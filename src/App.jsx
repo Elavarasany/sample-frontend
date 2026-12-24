@@ -330,12 +330,18 @@ function RequestList({ t, toast }) {
 function Provide({ t, toast, village, initialTab }) {
   const [tab, setTab] = useState(initialTab || 'Post service');
   const [editing, setEditing] = useState(null);
-  const done = () => { setEditing(null); setTab('My posts'); };
-  const select = next => { setEditing(null); setTab(next); };
-  return <section className="stack"><h1>{t('Provide')}</h1><p>{t('Post your service so customers can call you')}</p>
-    <div className="chips">{['Post service', 'My posts', 'Incoming'].map(x => <button key={x} className={tab === x ? 'selected' : 'light'} onClick={() => select(x)}>{t(x === 'Incoming' ? 'Requests' : x)}</button>)}</div>
-    {tab === 'Post service' && <PostForm key={editing?.id || 'new'} t={t} toast={toast} village={village} post={editing} done={done} />}
-    {tab === 'My posts' && <MyPosts t={t} toast={toast} edit={p => { setEditing(p); setTab('Post service'); }} />}
+  const [available, setAvailable] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const done = () => { setEditing(null); setAvailable(true); setSaving(false); setTab('My posts'); };
+  const select = next => { setEditing(null); setAvailable(true); setTab(next); };
+  return <section className="stack"><div className="provide-heading">
+    <div><h1>{t('Provide')}</h1><p>{t('Post your service so customers can call you')}</p></div>
+    {tab === 'Post service' && <Toggle checked={available} onChange={setAvailable} disabled={saving}>{t('Available')}</Toggle>}
+    </div>
+    <div className="chips">{['Post service', 'My posts', 'Incoming'].map(x => <button key={x} disabled={saving} className={tab === x ? 'selected' : 'light'} onClick={() => select(x)}>{t(x === 'Incoming' ? 'Requests' : x)}</button>)}</div>
+    {tab === 'Post service' && <PostForm key={editing?.id || 'new'} t={t} toast={toast} village={village} post={editing} done={done}
+      available={available} setSaving={setSaving} />}
+    {tab === 'My posts' && <MyPosts t={t} toast={toast} edit={p => { setEditing(p); setAvailable(p.available); setTab('Post service'); }} />}
     {tab === 'Incoming' && <Incoming t={t} toast={toast} />}
   </section>;
 }
@@ -356,11 +362,10 @@ function Notifications({ t, items, go }) {
   </section>;
 }
 
-function PostForm({ t, toast, village, post, done }) {
+function PostForm({ t, toast, village, post, done, available, setSaving }) {
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState(post?.category || '');
   const [unit, setUnit] = useState(post?.unit || '');
-  const [available, setAvailable] = useState(post?.available ?? true);
   const [file, setFile] = useState(null);
   const fileInput = useRef(null);
   const [preview, setPreview] = useState('');
@@ -391,6 +396,7 @@ function PostForm({ t, toast, village, post, done }) {
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     const body = { ...fields, price: Number(fields.price), lat: post?.lat, lng: post?.lng, available };
     setBusy(true);
+    setSaving(true);
     try {
       let savedUrl = imageUrl;
       if (file) {
@@ -402,7 +408,7 @@ function PostForm({ t, toast, village, post, done }) {
       body.imageUrl = savedUrl;
       await (post ? api.updatePost(post.id, body) : api.createPost(body)); toast('Saved'); done();
     }
-    catch (err) { toast(err.message); setBusy(false); }
+    catch (err) { toast(err.message); setBusy(false); setSaving(false); }
   };
   const examples = { title: '45 HP Tractor with Cultivator', providerName: 'Ramesh Kumar', phone: '9876543210', price: '650', about: 'Tractor with cultivator for paddy fields.' };
   const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={post?.[name] ?? ''} placeholder={exampleText(t, examples[name])} {...props} /></label>;
@@ -419,7 +425,6 @@ function PostForm({ t, toast, village, post, done }) {
     {(preview || imageUrl) && <div className="photo-preview"><img src={preview || imageUrl} alt={t('Service photo')} />
       <button type="button" className="light" onClick={() => { setFile(null); setImageUrl(null); if (fileInput.current) fileInput.current.value = ''; }}>{t('Remove photo')}</button></div>}
     <small>{t('JPEG, PNG or WebP, up to 5 MB. Without a photo, the category image is shown.')}</small>
-    <Toggle checked={available} onChange={setAvailable}>{t('Available')}</Toggle>
     <button disabled={busy}>{t(post ? 'Save changes' : 'Publish service')}</button>
   </form>;
 }
