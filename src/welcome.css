@@ -6,14 +6,16 @@ main.welcome-shell { display: block; max-width: 448px; padding: 0; background: #
   font-family: 'Instrument Sans', system-ui, sans-serif;
 }
 .welcome-scene { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; animation: welcome-reveal .52s ease-out both; }
-.village-scene { position: absolute; inset: 0 0 auto; width: 100%; height: 64%; display: block; }
-.scene-sun { animation: scene-sunrise 3.2s ease-out both; }
-.scene-tractor { transform: translate(12px, 165px) scale(.95); transform-origin: 0 0; animation: scene-drive 3.6s cubic-bezier(.2,.65,.3,1) both; }
-.scene-wheel { transform-origin: center; transform-box: fill-box; animation: scene-roll 3.6s cubic-bezier(.2,.65,.3,1) both; }
-.scene-birds { transform: translate(100px, 100px); animation: scene-flight 13s linear infinite; }
-.scene-wing { transform-origin: center; transform-box: fill-box; animation: scene-flap .5s ease-in-out infinite alternate; }
-.scene-planting-arm { transform-origin: 32px 32px; animation: scene-plant 1.6s 1.8s ease-in-out 2 both; }
-.scene-seedling { animation: scene-grow .5s 2.6s ease-out both; }
+.welcome-original, .welcome-motion {
+  position: absolute; top: -26%; left: 0; width: 100%; height: 126%; display: block;
+}
+.welcome-original { object-fit: cover; object-position: center; }
+.welcome-motion { animation: cutout-finish 4.8s linear both; }
+.cutout-sun { animation: cutout-rise 3s ease-out both; }
+.cutout-reflection { animation: cutout-reflect 3s ease-out both; }
+.cutout-tractor { animation: cutout-drive 3.8s cubic-bezier(.2,.65,.3,1) both; }
+.cutout-birds { animation: cutout-fly 4.4s ease-in-out both; }
+.cutout-farmer { transform-origin: 640px 880px; animation: cutout-plant 1.3s 1.2s ease-in-out 2 both; }
 .welcome-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(249,250,246,0) 0%, rgba(249,250,246,0) 44%, rgba(249,250,246,.78) 52%, rgba(249,250,246,.98) 58%, #f9faf6 62%); }
 .welcome-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: max(24px, env(safe-area-inset-top, 0px)) 24px 0; animation: welcome-rise .36s ease-out both; }
 .welcome-trust { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; background: #fffefbe8; color: #003220; padding: 6px 14px; font-size: 12px; line-height: 16px; font-weight: 500; box-shadow: 0 1px 3px #0002; }
@@ -38,15 +40,24 @@ main.welcome-shell { display: block; max-width: 448px; padding: 0; background: #
 .welcome-screen .welcome-skip { min-height: 32px; padding: 4px 24px; border-radius: 999px; background: transparent; color: #414943; font-size: 15px; font-weight: 600; }
 .welcome-screen button:focus-visible { outline: 2px solid #003220; outline-offset: 2px; }
 @keyframes welcome-reveal { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: scale(1); } }
-@keyframes scene-sunrise { from { transform: translateY(75px); opacity: .4; } to { transform: translateY(0); opacity: 1; } }
-@keyframes scene-drive { from { transform: translate(-240px, 165px) scale(.95); } to { transform: translate(12px, 165px) scale(.95); } }
-@keyframes scene-roll { from { transform: rotate(-440deg); } to { transform: rotate(0); } }
-@keyframes scene-flight { from { transform: translate(-75px, 110px); } to { transform: translate(440px, 72px); } }
-@keyframes scene-flap { from { transform: scaleY(.55); } to { transform: scaleY(1.15); } }
-@keyframes scene-plant { 0%, 100% { transform: rotate(-35deg); } 55%, 75% { transform: rotate(0); } }
-@keyframes scene-grow { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cutout-rise { from { transform: translateY(62px); opacity: .2; } to { transform: translateY(0); opacity: 1; } }
+@keyframes cutout-reflect { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cutout-drive { from { transform: translateX(-530px); } to { transform: translateX(0); } }
+@keyframes cutout-fly {
+  0% { transform: translate(-180px, 18px); opacity: 0; }
+  12% { opacity: 1; }
+  45% { transform: translate(-85px, -9px); }
+  75% { transform: translate(-32px, 5px); }
+  100% { transform: translate(0, 0); opacity: 1; }
+}
+@keyframes cutout-plant {
+  0%, 100% { transform: rotate(0); }
+  45%, 65% { transform: rotate(4deg); }
+}
+@keyframes cutout-finish { 0%, 94% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes welcome-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes welcome-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   .welcome-screen *, .welcome-screen *::before, .welcome-screen *::after { animation: none !important; transition: none !important; }
+  .welcome-motion { display: none; }
 }
