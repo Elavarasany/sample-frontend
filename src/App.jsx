@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { translator } from './i18n.js';
 import { mergeNotifications, readNotifications, saveNotifications } from './notifications.js';
@@ -38,36 +38,59 @@ const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
 const exampleText = (t, example) => t('Example') + ': ' + t(example);
 const digitsOnly = e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10); };
 
-function useNotifications(enabled) {
+function useNotifications(enabled, onNew) {
   const [items, setItems] = useState(readNotifications);
+  const current = useRef(items);
   useEffect(() => {
     if (!enabled) return;
     let active = true;
     let pending = false;
+    let queued = false;
+    let reconnectTimer;
+    const controller = new AbortController();
     const poll = async () => {
-      if (pending) return;
+      if (!active) return;
+      if (pending) { queued = true; return; }
       pending = true;
       const results = await Promise.allSettled([api.sentRequests(), api.incomingRequests()]);
       pending = false;
       if (!active) return;
-      setItems(previous => {
-        let next = previous;
-        if (results[0].status === 'fulfilled') next = mergeNotifications(next, 'customer', results[0].value);
-        if (results[1].status === 'fulfilled') next = mergeNotifications(next, 'provider', results[1].value);
-        saveNotifications(next);
-        return next;
-      });
+      const previous = current.current;
+      let next = previous;
+      if (results[0].status === 'fulfilled') next = mergeNotifications(next, 'customer', results[0].value);
+      if (results[1].status === 'fulfilled') next = mergeNotifications(next, 'provider', results[1].value);
+      const known = new Set(previous.map(item => item.key));
+      const fresh = next.find(item => !known.has(item.key));
+      current.current = next;
+      saveNotifications(next);
+      setItems(next);
+      if (fresh) onNew({ PENDING: 'New service request', ACCEPTED: 'Request confirmed',
+        DECLINED: 'Request declined', CANCELLED: 'Request cancelled' }[fresh.status]);
+      if (queued) { queued = false; poll(); }
+    };
+    const connect = async () => {
+      try { await api.requestEvents(poll, controller.signal); }
+      catch { /* Retry while the app remains open. */ }
+      if (active) reconnectTimer = setTimeout(connect, 3000);
     };
     poll();
+    connect();
     const timer = setInterval(poll, 30000);
     window.addEventListener('focus', poll);
-    return () => { active = false; clearInterval(timer); window.removeEventListener('focus', poll); };
-  }, [enabled]);
-  const markRead = () => setItems(previous => {
-    const next = previous.map(item => ({ ...item, read: true }));
+    return () => {
+      active = false;
+      controller.abort();
+      clearTimeout(reconnectTimer);
+      clearInterval(timer);
+      window.removeEventListener('focus', poll);
+    };
+  }, [enabled, onNew]);
+  const markRead = () => {
+    const next = current.current.map(item => ({ ...item, read: true }));
+    current.current = next;
     saveNotifications(next);
-    return next;
-  });
+    setItems(next);
+  };
   return [items, markRead];
 }
 
@@ -102,7 +125,8 @@ export default function App() {
   const [village, setVillage] = useState(() => localStorage.getItem('vs-village') || VILLAGES[0]);
   const [screen, setScreen] = useState({ name: 'welcome' });
   const [message, setMessage] = useState('');
-  const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name));
+  const notify = useCallback(text => setMessage(text), []);
+  const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name), notify);
   const t = translator(lang);
   useEffect(() => {
     history.replaceState({ villageSeva: { name: 'welcome' } }, '');

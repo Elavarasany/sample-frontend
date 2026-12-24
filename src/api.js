@@ -34,7 +34,33 @@ async function getToken() {
 // A failed token is never replaced silently: that would orphan the user's posts.
 const auth = async (path, opts) => raw(path, { ...opts, token: await getToken() });
 
+// Read live request signals until the connection closes or the caller aborts.
+async function requestEvents(onChange, signal) {
+  const token = await getToken();
+  const response = await fetch(BASE + '/api/requests/events', {
+    headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` }, signal,
+  });
+  if (!response.ok || !response.body) throw new Error('Live connection unavailable');
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer = (buffer + decoder.decode(value, { stream: true })).replaceAll('\r\n', '\n');
+      let end;
+      while ((end = buffer.indexOf('\n\n')) !== -1) {
+        const event = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (/^event: *(connected|changed)$/m.test(event)) onChange();
+      }
+    }
+  } finally { reader.releaseLock(); }
+}
+
 export const api = {
+  requestEvents,
   search: (params = {}) => raw('/api/services?' + new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))),
   myPosts: () => auth('/api/services/mine'),
