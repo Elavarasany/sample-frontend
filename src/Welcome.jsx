@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import VillageScene from './VillageScene.jsx';
+import MobileLogin from './MobileLogin.jsx';
 import './welcome.css';
 
 function WelcomeIcon({ name }) {
@@ -13,6 +14,7 @@ function WelcomeIcon({ name }) {
 
 export default function Welcome({ t, lang, language, start, skip }) {
   const [replay, setReplay] = useState(0);
+  const [loginOpen, setLoginOpen] = useState(false);
   return <section className="welcome-screen" key={replay}>
     <div className="welcome-scene" aria-hidden="true"><VillageScene /><div className="welcome-scrim" /></div>
     <div className="welcome-top">
@@ -35,8 +37,10 @@ export default function Welcome({ t, lang, language, start, skip }) {
       </div>
       <div className="welcome-actions">
         <button className="welcome-start" type="button" onClick={start}>{t('Start')} <WelcomeIcon name="arrow" /></button>
+        <button className="welcome-login-trigger" type="button" onClick={() => setLoginOpen(true)}>{t('Login with mobile')}</button>
         <button className="welcome-skip" type="button" onClick={skip}>{t('Skip')}</button>
       </div>
     </div>
+    {loginOpen && <MobileLogin t={t} onClose={() => setLoginOpen(false)} onSuccess={skip} />}
   </section>;
 }
