@@ -7,8 +7,6 @@ import Welcome from './Welcome.jsx';
 const CATEGORIES = ['Coolie / Labour', 'Tractor Rental', 'Goods Vehicle', 'Spray Machine', 'Harvester', 'JCB', 'Mason', 'Electrician', 'Plumber', 'Carpenter', 'Mechanic', 'Bike Taxi'];
 const ART = ['coolie', 'tractor', 'goods', 'spray', 'harvester', 'jcb', 'mason', 'electrician', 'plumber', 'carpenter', 'mechanic', 'bike'];
 const VILLAGES = ['Vedanthavadi', 'Anandhal', 'Avalurpet', 'Mangalam'];
-const DAYS = ['Today', 'Tomorrow', 'This Week'];
-const SLOTS = ['Morning (6–11 AM)', 'Evening (3–7 PM)'];
 const DEFAULT_UNITS = {
   'Coolie / Labour': 'day', 'Tractor Rental': 'acre', 'Goods Vehicle': 'trip',
   'Spray Machine': 'acre', Harvester: 'acre', JCB: 'hr', Mason: 'day',
@@ -77,6 +75,18 @@ const movedEnough = (a, b) => {
 
 const exampleText = (t, example) => t('Example') + ': ' + t(example);
 const digitsOnly = e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10); };
+const localDateTime = date => {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+const displayWhen = (value, t) => {
+  if (value === 'Now') return t('Now');
+  if (value?.startsWith('Scheduled: ')) {
+    const date = new Date(value.slice(11));
+    if (!Number.isNaN(date.getTime())) return date.toLocaleString(document.documentElement.lang || 'en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+  return value;
+};
 
 function useNotifications(enabled, onNew) {
   const [items, setItems] = useState(readNotifications);
@@ -219,7 +229,7 @@ export default function App() {
     {screen.name === 'search' && <Search key={JSON.stringify(screen)} {...shared} initial={screen.category || ''} query={screen.query || ''} />}
     {screen.name === 'details' && <Details {...shared} post={screen.post} />}
     {screen.name === 'request' && <RequestForm {...shared} post={screen.post} pickup={screen.pickup} drop={screen.drop} />}
-    {screen.name === 'confirm' && <section className="confirmation"><span className="success-mark">✓</span><h1>{t('Request Sent!')}</h1>{screen.id && <small>#{screen.id.slice(0, 8)}</small>}<p>{screen.title}</p><p>{screen.when} · {village}</p><button onClick={() => go('requests')}>{t('View My Requests')}</button><button className="light" onClick={() => go('home')}>{t('Back to Home')}</button></section>}
+    {screen.name === 'confirm' && <section className="confirmation"><span className="success-mark">✓</span><h1>{t('Request Sent!')}</h1>{screen.id && <small>#{screen.id.slice(0, 8)}</small>}<p>{screen.title}</p><p>{displayWhen(screen.when, t)} · {village}</p><button onClick={() => go('requests')}>{t('View My Requests')}</button><button className="light" onClick={() => go('home')}>{t('Back to Home')}</button></section>}
     {screen.name === 'requests' && <RequestList {...shared} />}
     {screen.name === 'notifications' && <Notifications t={t} items={notifications} go={go} />}
     {screen.name === 'provide' && <Provide key={screen.tab || 'default'} {...shared} initialTab={screen.tab} />}
@@ -348,13 +358,17 @@ function Details({ t, back, go, post: p, pickup, drop }) {
 }
 
 function RequestForm({ t, back, go, toast, post, village, pickup, drop }) {
-  const [day, setDay] = useState(DAYS[0]);
-  const [slot, setSlot] = useState(SLOTS[0]);
+  const [timing, setTiming] = useState('now');
+  const [scheduled, setScheduled] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async e => {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
-    const when = day + ' · ' + slot;
+    const date = new Date(scheduled);
+    if (timing === 'later' && (Number.isNaN(date.getTime()) || date.getTime() <= Date.now())) {
+      toast('Choose a future date and time'); return;
+    }
+    const when = timing === 'now' ? 'Now' : 'Scheduled: ' + date.toISOString();
     setBusy(true);
     try {
       const result = await api.sendRequest({ postId: post.id, customerName: fields.name, customerPhone: fields.phone,
@@ -370,8 +384,11 @@ function RequestForm({ t, back, go, toast, post, village, pickup, drop }) {
       <label>{t('Mobile number')}<input name="phone" type="tel" inputMode="numeric" maxLength={10} onInput={digitsOnly} required pattern="[6-9][0-9]{9}" placeholder={exampleText(t, '9876543210')} /></label>
       {post.category === 'Bike Taxi' && <><label>{t('Pickup place')}<input name="pickup" required defaultValue={pickup} maxLength="100" placeholder={exampleText(t, 'Village bus stop')} /></label><label>{t('Drop place')}<input name="drop" required defaultValue={drop} maxLength="100" placeholder={exampleText(t, 'Government hospital')} /></label></>}
       <label>{t('Landmark')}<input name="landmark" maxLength="100" placeholder={exampleText(t, 'Near the village bus stop')} /></label>
-      <h2>{t('When do you need it?')}</h2><div className="chips">{DAYS.map(d => <button type="button" key={d} className={day === d ? 'selected' : 'light'} onClick={() => setDay(d)}>{t(d)}</button>)}</div>
-      <h2>{t('Time slot')}</h2><div className="chips">{SLOTS.map(s => <button type="button" key={s} className={slot === s ? 'selected' : 'light'} onClick={() => setSlot(s)}>{t(s)}</button>)}</div>
+      <h2>{t('When do you need it?')}</h2><div className="chips">
+        {[['now', 'Now'], ['later', 'Schedule for later']].map(([value, label]) => <button type="button" key={value} aria-pressed={timing === value} className={timing === value ? 'selected' : 'light'} onClick={() => setTiming(value)}>{t(label)}</button>)}
+      </div>
+      {timing === 'later' && <label>{t('Date and time')}<input type="datetime-local" required min={localDateTime(new Date())} value={scheduled} onChange={e => setScheduled(e.target.value)} /></label>}
+      {timing === 'now' && post.category === 'Bike Taxi' && <small>{t('Request a pickup as soon as possible. The rider must accept first.')}</small>}
       <label>{t('Details')}<textarea name="notes" maxLength="300" placeholder={exampleText(t, 'Plough two acres of paddy field')} /></label>
       <button disabled={busy}>{t('Send Service Request')}</button>
     </form>
@@ -390,7 +407,7 @@ function RequestList({ t, toast }) {
     <DataState data={data} error={error} retry={retry} t={t} />
     {data?.length > 0 && !rows.length && <p className="notice">{t('No requests match this filter.')}</p>}
     {rows.map(r => <article key={r.id} className="stack"><div className="section-heading"><small>#{r.id.slice(0, 8)}</small><span className="pill">{t(r.status)}</span></div>
-      <h2>{r.serviceTitle}</h2><p>{r.providerName}</p><p>{r.whenNeeded}</p>
+      <h2>{r.serviceTitle}</h2><p>{r.providerName}</p><p>{displayWhen(r.whenNeeded, t)}</p>
       <div className="row"><a className="btn light" href={call(r.providerPhone)}>{t('Call')}</a>
       {['PENDING', 'ACCEPTED'].includes(r.status) && <button className="light" onClick={() => cancel(r.id)}>{t('Cancel request')}</button>}</div>
     </article>)}
@@ -539,7 +556,8 @@ function Incoming({ t, toast }) {
     <div className="metric"><b>{data?.filter(r => r.status === 'ACCEPTED').length || 0}</b><span>{t('Active requests')}</span></div></div>
     <h2>{t('Incoming Requests')}</h2><DataState data={data} error={error} retry={retry} t={t} />
     {data?.map(r => <article key={r.id} className="stack"><small>#{r.id.slice(0, 8)} · {t(r.status)}</small><h2>{r.customerName}</h2>
-      <p>{r.serviceTitle} · {r.whenNeeded}</p><p>{r.details}</p>
+      <p>{r.serviceTitle} · {displayWhen(r.whenNeeded, t)}</p>
+      {r.pickup && <p>{t('Pickup place')} · {r.pickup}</p>}{r.dropPlace && <p>{t('Drop place')} · {r.dropPlace}</p>}<p>{r.details}</p>
       <div className="row"><a className="btn light" href={call(r.customerPhone)}>{t('Call')}</a>
         {r.status === 'PENDING' && <button onClick={() => accept(r.id)}>{t('Accept')}</button>}
         {r.status === 'ACCEPTED' && <span className="pill">{t('Confirmed')}</span>}</div>

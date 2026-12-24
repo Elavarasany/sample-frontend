@@ -1,4 +1,7 @@
 const ta = {
+  Now: 'இப்போது', 'Schedule for later': 'பின்னர் திட்டமிடு', 'Date and time': 'தேதி மற்றும் நேரம்',
+  'Choose a future date and time': 'வருங்கால தேதி மற்றும் நேரத்தைத் தேர்ந்தெடுக்கவும்',
+  'Request a pickup as soon as possible. The rider must accept first.': 'விரைவில் அழைத்துச் செல்லக் கோருங்கள். ஓட்டுநர் முதலில் ஏற்க வேண்டும்.',
   'away from you': 'உங்களிடமிருந்து தொலைவில்',
   'Getting location…': 'இருப்பிடம் பெறப்படுகிறது…', 'Turn off nearby search': 'அருகிலுள்ள தேடலை நிறுத்து',
   'Search radius': 'தேடல் ஆரம்', away: 'தொலைவில்', 'Update service location': 'சேவை இருப்பிடத்தை மாற்று',
