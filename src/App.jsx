@@ -22,6 +22,7 @@ const ICONS = {
   settings: <><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></>,
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 10h18c0-2-3-3-3-10Z"/><path d="M10 21h4"/></>,
   filters: <><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="currentColor"/><circle cx="15" cy="17" r="2.5" fill="currentColor"/></>,
+  sort: <><path d="M7 4v16m-3-3 3 3 3-3M13 6h8M13 11h6M13 16h4"/></>,
 };
 function NavIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>;
@@ -243,27 +244,27 @@ function Search({ t, go, village, initial, query }) {
   const [draft, setDraft] = useState(emptyFilters);
   const [filters, setFilters] = useState(emptyFilters);
   const [sort, setSort] = useState('recommended');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(null);
   const [draftCategory, setDraftCategory] = useState(category);
-  const [draftSort, setDraftSort] = useState(sort);
   const panel = useRef(null);
-  const trigger = useRef(null);
+  const triggers = useRef({});
   useEffect(() => {
     if (!open) return;
-    const outside = e => { if (!panel.current?.contains(e.target)) setOpen(false); };
-    const escape = e => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    const outside = e => { if (!panel.current?.contains(e.target)) setOpen(null); };
+    const escape = e => { if (e.key === 'Escape') { setOpen(null); triggers.current[open]?.focus(); } };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
   }, [open]);
-  const togglePanel = () => {
-    if (!open) { setDraft({ ...filters }); setDraftCategory(category); setDraftSort(sort); }
-    setOpen(!open);
+  const togglePanel = name => {
+    if (name === 'filters' && open !== name) { setDraft({ ...filters }); setDraftCategory(category); }
+    setOpen(open === name ? null : name);
   };
   const apply = e => {
-    e.preventDefault(); setFilters({ ...draft }); setCategory(draftCategory); setSort(draftSort);
-    setOpen(false); trigger.current?.focus();
+    e.preventDefault(); setFilters({ ...draft }); setCategory(draftCategory);
+    setOpen(null); triggers.current.filters?.focus();
   };
+  const chooseSort = value => { setSort(value); setOpen(null); triggers.current.sort?.focus(); };
   const [data, error, retry] = useData(() => api.search({ category, ...filters, sort }), [category, filters, sort]);
   const changeFilter = (name, value) => setDraft(old => ({ ...old, [name]: value }));
   const term = q.trim().toLocaleLowerCase();
@@ -274,20 +275,24 @@ function Search({ t, go, village, initial, query }) {
     <button className="light location-change" onClick={() => go('village')}><LocationPin /> {village} · {t('Change')}</button>
     <div className="search-tools" ref={panel}>
       <label>{t('Search Services')}<input type="search" placeholder={exampleText(t, 'Tractor')} value={q} onChange={e => setQ(e.target.value)} /></label>
-      <button ref={trigger} type="button" className="light filter-trigger" aria-label={t('Filters and sort')} aria-expanded={open} aria-controls="search-options" onClick={togglePanel}><NavIcon name="filters" /></button>
-      {open && <div id="search-options" className="search-options" role="dialog" aria-label={t('Filters and sort')}>
+      {['filters', 'sort'].map(name => <button key={name} ref={el => { triggers.current[name] = el; }} type="button" className="light filter-trigger"
+        aria-label={t(name === 'filters' ? 'Filters' : 'Sort by')} aria-expanded={open === name} aria-controls={'search-' + name}
+        onClick={() => togglePanel(name)}><NavIcon name={name} /></button>)}
+      {open === 'filters' && <div id="search-filters" className="search-options" role="dialog" aria-label={t('Filters')}>
       <form onSubmit={apply}>
-        <h2>{t('Filters and sort')}</h2>
+        <h2>{t('Filters')}</h2>
         <label>{t('Service type')}<select value={draftCategory} onChange={e => setDraftCategory(e.target.value)}><option value="">{t('All categories')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label>
         <label>{t('Village')}<input value={draft.village} onChange={e => changeFilter('village', e.target.value)} placeholder={exampleText(t, village)} /></label>
         <div className="row"><label>{t('Min price (₹)')}<input type="number" min="0" step="0.01" value={draft.minPrice} onChange={e => changeFilter('minPrice', e.target.value)} /></label>
           <label>{t('Max price (₹)')}<input type="number" min={draft.minPrice || '0'} step="0.01" value={draft.maxPrice} onChange={e => changeFilter('maxPrice', e.target.value)} /></label></div>
         <Toggle checked={draft.availableOnly} onChange={v => changeFilter('availableOnly', v)}>{t('Available only')}</Toggle>
-        <label>{t('Sort by')}<select value={draftSort} onChange={e => setDraftSort(e.target.value)}>
-          {[['recommended', 'Recommended'], ['newest', 'Newest'], ['priceLow', 'Price: low to high'], ['priceHigh', 'Price: high to low'], ['name', 'Name']].map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
-        </select></label>
-        <div className="row"><button>{t('Apply filters')}</button><button type="button" className="light" onClick={() => { setDraft({ ...emptyFilters }); setDraftCategory(''); setDraftSort('recommended'); }}>{t('Reset')}</button></div>
+        <div className="row"><button>{t('Apply filters')}</button><button type="button" className="light" onClick={() => { setDraft({ ...emptyFilters }); setDraftCategory(''); }}>{t('Reset')}</button></div>
       </form></div>}
+      {open === 'sort' && <div id="search-sort" className="search-options sort-options" role="dialog" aria-label={t('Sort by')}>
+        <h2>{t('Sort by')}</h2>
+        {[['recommended', 'Recommended'], ['newest', 'Newest'], ['priceLow', 'Price: low to high'], ['priceHigh', 'Price: high to low'], ['name', 'Name']].map(([value, label]) =>
+          <button key={value} type="button" className={sort === value ? 'selected' : 'light'} aria-pressed={sort === value} onClick={() => chooseSort(value)}>{t(label)}</button>)}
+      </div>}
     </div>
     <p>{t('Services found')} · {results.length}</p><DataState data={data} error={error} retry={retry} t={t} />
     {results.map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}
