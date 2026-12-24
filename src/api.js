@@ -61,6 +61,18 @@ async function requestEvents(onChange, signal) {
 
 export const api = {
   requestEvents,
+  uploadImage: async (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(BASE + '/api/services/image', {
+      method: 'POST', headers: { Authorization: `Bearer ${await getToken()}` }, body: form,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Image upload failed. Please try again.');
+    }
+    return res.json();
+  },
   search: (params = {}) => raw('/api/services?' + new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))),
   myPosts: () => auth('/api/services/mine'),

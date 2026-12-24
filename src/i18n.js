@@ -1,4 +1,7 @@
 const ta = {
+  'Service photo (optional)': 'சேவைப் படம் (விருப்பம்)', 'Service photo': 'சேவைப் படம்',
+  'Remove photo': 'படத்தை நீக்கு',
+  'JPEG, PNG or WebP, up to 5 MB. Without a photo, the category image is shown.': 'JPEG, PNG அல்லது WebP, அதிகபட்சம் 5 MB. படம் இல்லையெனில் வகைப் படம் காட்டப்படும்.',
   Notifications: 'அறிவிப்புகள்', 'No notifications yet.': 'அறிவிப்புகள் எதுவும் இல்லை.',
   'New service request': 'புதிய சேவைக் கோரிக்கை', 'Request confirmed': 'கோரிக்கை உறுதிசெய்யப்பட்டது',
   'Request declined': 'கோரிக்கை மறுக்கப்பட்டது', 'Request cancelled': 'கோரிக்கை ரத்து செய்யப்பட்டது',

@@ -32,6 +32,12 @@ function LocationPin() {
   </svg>;
 }
 const art = category => '/art/' + (ART[CATEGORIES.indexOf(category)] || 'tractor') + '.png';
+function ServiceImage({ post, className = '' }) {
+  const [failed, setFailed] = useState(null);
+  const uploaded = post.imageUrl && failed !== post.imageUrl;
+  return <img className={`${className} ${uploaded ? 'uploaded-image' : ''}`} src={uploaded ? post.imageUrl : art(post.category)}
+    alt="" onError={() => { if (uploaded) setFailed(post.imageUrl); }} />;
+}
 const price = p => '₹' + p.price + ' / ' + p.unit;
 const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
 
@@ -219,7 +225,7 @@ function Home({ t, go, village }) {
 function ServiceCard({ post: p, t, go, pickup, drop }) {
   return <article className="service-card">
     <button className="service-summary" onClick={() => go('details', { post: p, pickup, drop })}>
-      <img src={art(p.category)} alt="" /><span><span className="pill">{t('Available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span><b>{price(p)}</b></span>
+      <ServiceImage post={p} /><span><span className="pill">{t('Available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span><b>{price(p)}</b></span>
     </button>
     <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button className="light" onClick={() => go('details', { post: p, pickup, drop })}>{t('Details')}</button><button onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
   </article>;
@@ -246,7 +252,7 @@ function Search({ t, go, village, initial, query }) {
 
 function Details({ t, back, go, post: p, pickup, drop }) {
   return <section className="stack"><ScreenTitle title="Service Details" back={back} t={t} />
-    <img className="detail-image" src={art(p.category)} alt="" /><span className="pill">{t('Available')}</span>
+    <ServiceImage post={p} className="detail-image" /><span className="pill">{t('Available')}</span>
     <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p><h2>{price(p)}</h2>
     <h2>{t('What is included')}</h2><p>{p.about || t('Contact the provider for details.')}</p>
     <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call Provider')}</a><button onClick={() => go('request', { post: p, pickup, drop })}>{t('Request Service')}</button></div>
@@ -270,7 +276,7 @@ function RequestForm({ t, back, go, toast, post, village, pickup, drop }) {
     } catch (err) { toast(err.message); setBusy(false); }
   };
   return <section className="stack"><ScreenTitle title="Request Service" back={back} t={t} />
-    <div className="selected-service"><img src={art(post.category)} alt="" /><div><h2>{post.title}</h2><p>{post.providerName} · {price(post)}</p></div></div>
+    <div className="selected-service"><ServiceImage post={post} /><div><h2>{post.title}</h2><p>{post.providerName} · {price(post)}</p></div></div>
     <form onSubmit={submit}>
       <label>{t('Your name')}<input name="name" required maxLength="40" placeholder={exampleText(t, 'Muthu Kumar')} /></label>
       <label>{t('Mobile number')}<input name="phone" type="tel" inputMode="numeric" maxLength={10} onInput={digitsOnly} required pattern="[6-9][0-9]{9}" placeholder={exampleText(t, '9876543210')} /></label>
@@ -336,6 +342,26 @@ function PostForm({ t, toast, village, post, done }) {
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState(post?.category || '');
   const [unit, setUnit] = useState(post?.unit || '');
+  const [file, setFile] = useState(null);
+  const fileInput = useRef(null);
+  const [preview, setPreview] = useState('');
+  const [imageUrl, setImageUrl] = useState(post?.imageUrl || null);
+  useEffect(() => {
+    if (!file) { setPreview(''); return; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const chooseImage = e => {
+    const selected = e.target.files?.[0];
+    if (!selected) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(selected.type) || selected.size > 5 * 1024 * 1024) {
+      toast('Choose a JPEG, PNG or WebP image up to 5 MB');
+      e.target.value = '';
+      return;
+    }
+    setFile(selected);
+  };
   const changeCategory = e => {
     const next = e.target.value;
     setCategory(next);
@@ -346,7 +372,17 @@ function PostForm({ t, toast, village, post, done }) {
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     const body = { ...fields, price: Number(fields.price), lat: post?.lat, lng: post?.lng, available: post?.available ?? true };
     setBusy(true);
-    try { await (post ? api.updatePost(post.id, body) : api.createPost(body)); toast('Saved'); done(); }
+    try {
+      let savedUrl = imageUrl;
+      if (file) {
+        savedUrl = (await api.uploadImage(file)).url;
+        setImageUrl(savedUrl);
+        setFile(null);
+        if (fileInput.current) fileInput.current.value = '';
+      }
+      body.imageUrl = savedUrl;
+      await (post ? api.updatePost(post.id, body) : api.createPost(body)); toast('Saved'); done();
+    }
     catch (err) { toast(err.message); setBusy(false); }
   };
   const examples = { title: '45 HP Tractor with Cultivator', providerName: 'Ramesh Kumar', phone: '9876543210', price: '650', about: 'Tractor with cultivator for paddy fields.' };
@@ -360,6 +396,10 @@ function PostForm({ t, toast, village, post, done }) {
     <div className="row">{input('price', 'Price (₹)', { type: 'number', required: true, min: 1, step: '0.01' })}
       <label>{t('Per')}<select name="unit" required value={unit} onChange={e => setUnit(e.target.value)}><option value="" disabled>{exampleText(t, 'hr')}</option>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select></label></div>
     {input('about', 'About your service', { maxLength: 200 })}
+    <label>{t('Service photo (optional)')}<input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseImage} /></label>
+    {(preview || imageUrl) && <div className="photo-preview"><img src={preview || imageUrl} alt={t('Service photo')} />
+      <button type="button" className="light" onClick={() => { setFile(null); setImageUrl(null); if (fileInput.current) fileInput.current.value = ''; }}>{t('Remove photo')}</button></div>}
+    <small>{t('JPEG, PNG or WebP, up to 5 MB. Without a photo, the category image is shown.')}</small>
     <button disabled={busy}>{t(post ? 'Save changes' : 'Publish service')}</button>
   </form>;
 }
@@ -370,12 +410,12 @@ function MyPosts({ t, toast, edit }) {
     try {
       if (remove) await api.deletePost(p.id);
       else await api.updatePost(p.id, { category: p.category, title: p.title, providerName: p.providerName, phone: p.phone,
-        village: p.village, lat: p.lat, lng: p.lng, price: p.price, unit: p.unit, about: p.about, available: !p.available });
+        village: p.village, lat: p.lat, lng: p.lng, price: p.price, unit: p.unit, about: p.about, imageUrl: p.imageUrl, available: !p.available });
       retry();
     } catch (err) { toast(err.message); }
   };
   return <div className="stack"><DataState data={data} error={error} retry={retry} t={t} />
-    {data?.map(p => <article key={p.id} className="stack"><h2>{p.title}</h2><p>{price(p)} · {p.village}</p>
+    {data?.map(p => <article key={p.id} className="stack"><ServiceImage post={p} /><h2>{p.title}</h2><p>{price(p)} · {p.village}</p>
       <button className={p.available ? 'selected' : 'light'} onClick={() => update(p, false)}>{t(p.available ? 'Available Today' : 'Not available')}</button>
       <div className="row"><button className="light" onClick={() => edit(p)}>{t('Edit')}</button><button className="light" onClick={() => { if (window.confirm(t('Remove this post?'))) update(p, true); }}>{t('Remove post')}</button></div>
     </article>)}
@@ -406,7 +446,7 @@ function Taxi({ t, go, back }) {
     <label>{t('Drop place')}<input value={drop} onChange={e => setDrop(e.target.value)} placeholder={exampleText(t, 'Government hospital')} /></label>
     <p>{t('Agree the fare with the rider before you travel.')}</p>
     <DataState data={data} error={error} retry={retry} t={t} />
-    {data?.map(p => <article key={p.id} className="stack"><div className="selected-service"><img src={art('Bike Taxi')} alt="" /><div><h2>{p.providerName}</h2><p>{p.village} · {price(p)}</p></div></div>
+    {data?.map(p => <article key={p.id} className="stack"><div className="selected-service"><ServiceImage post={p} /><div><h2>{p.providerName}</h2><p>{p.village} · {price(p)}</p></div></div>
       <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button disabled={!pickup.trim() || !drop.trim()} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
     </article>)}
   </section>;
