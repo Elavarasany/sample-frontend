@@ -1,4 +1,10 @@
 const ta = {
+  'Getting location…': 'இருப்பிடம் பெறப்படுகிறது…', 'Turn off nearby search': 'அருகிலுள்ள தேடலை நிறுத்து',
+  'Search radius': 'தேடல் ஆரம்', away: 'தொலைவில்', 'Update service location': 'சேவை இருப்பிடத்தை மாற்று',
+  'Add service location': 'சேவை இருப்பிடத்தைச் சேர்', 'Remove location': 'இருப்பிடத்தை நீக்கு',
+  'Service location added': 'சேவை இருப்பிடம் சேர்க்கப்பட்டது', 'Add GPS to show distance to customers.': 'வாடிக்கையாளர்களுக்கு தூரத்தைக் காட்ட GPS சேர்க்கவும்.',
+  'Showing GPS-enabled services by straight-line distance.': 'GPS உள்ள சேவைகள் நேர்கோட்டுத் தூரத்தின் அடிப்படையில் காட்டப்படுகின்றன.',
+  'Your service location is saved with this listing.': 'உங்கள் சேவை இருப்பிடம் இந்தப் பதிவுடன் சேமிக்கப்படும்.',
   'Filters and sort': 'வடிகட்டி வரிசைப்படுத்து',
   Filters: 'வடிகட்டிகள்', 'Min price (₹)': 'குறைந்தபட்ச விலை (₹)', 'Max price (₹)': 'அதிகபட்ச விலை (₹)',
   'Available only': 'கிடைக்கும் சேவைகள் மட்டும்', 'Apply filters': 'வடிகட்டிகளைப் பயன்படுத்து', Reset: 'மீட்டமை',

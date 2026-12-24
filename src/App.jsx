@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from './api.js';
+import { api, getPosition } from './api.js';
 import { translator } from './i18n.js';
 import { mergeNotifications, readNotifications, saveNotifications } from './notifications.js';
 
@@ -44,8 +44,30 @@ function Toggle({ checked, onChange, children, disabled = false }) {
   return <label className="small-toggle"><input type="checkbox" role="switch" checked={checked} disabled={disabled}
     onChange={e => onChange(e.target.checked)} /><span>{children}</span></label>;
 }
+function LocationControl({ t, location, setLocation, radiusKm, setRadiusKm, toast }) {
+  const [loading, setLoading] = useState(false);
+  const locate = async () => {
+    setLoading(true);
+    const position = await getPosition();
+    setLoading(false);
+    if (position.lat == null) { toast('Location not available'); return; }
+    setLocation(position);
+  };
+  return <div className="location-section"><div className="location-controls">
+    <button type="button" className="light location-change" disabled={loading} onClick={location ? () => setLocation(null) : locate}>
+      <LocationPin />{t(loading ? 'Getting location…' : location ? 'Turn off nearby search' : 'Use my location')}</button>
+    {location && setRadiusKm && <label>{t('Search radius')}<select value={radiusKm} onChange={e => setRadiusKm(Number(e.target.value))}>
+      {[5, 10, 25, 50].map(km => <option key={km} value={km}>{km} km</option>)}
+    </select></label>}
+  </div>{location && <small>{t('Showing GPS-enabled services by straight-line distance.')}</small>}</div>;
+}
 const price = p => '₹' + p.price + ' / ' + p.unit;
 const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
+const movedEnough = (a, b) => {
+  const rad = x => x * Math.PI / 180;
+  const d = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(Math.min(1, d))) >= 100;
+};
 
 const exampleText = (t, example) => t('Example') + ': ' + t(example);
 const digitsOnly = e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10); };
@@ -135,6 +157,8 @@ function ScreenTitle({ title, back, t, subtitle }) {
 export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('vs-lang') || 'en');
   const [village, setVillage] = useState(() => localStorage.getItem('vs-village') || VILLAGES[0]);
+  const [location, setLocation] = useState(null);
+  const [radiusKm, setRadiusKm] = useState(10);
   const [screen, setScreen] = useState({ name: 'welcome' });
   const [message, setMessage] = useState('');
   const notify = useCallback(text => setMessage(text), []);
@@ -154,6 +178,19 @@ export default function App() {
   };
   const back = () => { if (history.state?.villageSeva?.name !== 'welcome') history.back(); else go('home'); };
   const toast = useCallback(text => { setMessage(text); }, []);
+  const nearbyEnabled = location !== null;
+  useEffect(() => {
+    if (!nearbyEnabled || !navigator.geolocation) return;
+    const watch = navigator.geolocation.watchPosition(
+      p => {
+        const next = { lat: p.coords.latitude, lng: p.coords.longitude };
+        setLocation(current => current && movedEnough(current, next) ? next : current);
+      },
+      error => { if (error.code === 1) { setLocation(null); toast('Location not available'); } },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
+    );
+    return () => navigator.geolocation.clearWatch(watch);
+  }, [nearbyEnabled, toast]);
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(''), 3500);
@@ -161,7 +198,7 @@ export default function App() {
   }, [message]);
   const language = value => { localStorage.setItem('vs-lang', value); setLang(value); document.documentElement.lang = value; };
   const chooseVillage = value => { localStorage.setItem('vs-village', value); setVillage(value); };
-  const shared = { t, go, back, toast, village };
+  const shared = { t, go, back, toast, village, location, setLocation, radiusKm, setRadiusKm };
   const nav = ['home', 'search', 'requests', 'provide', 'settings', 'notifications'].includes(screen.name);
   const unread = notifications.filter(item => !item.read).length;
   return <main className={nav ? 'with-nav' : ''}>
@@ -211,14 +248,16 @@ function VillageScreen({ t, back, village, choose }) {
   </section>;
 }
 
-function Home({ t, go, village }) {
+function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, toast }) {
   const [query, setQuery] = useState('');
-  const [data, error, retry] = useData(() => api.search(), []);
-  const sorted = [...(data || [])].sort((a, b) => Number(b.village === village) - Number(a.village === village));
+  const [data, error, retry] = useData(() => api.search(location ? { ...location, radiusKm } : {}), [location, radiusKm]);
+  const sorted = [...(data || [])].filter(p => !location || p.distanceKm != null);
+  if (!location) sorted.sort((a, b) => Number(b.village === village) - Number(a.village === village));
   return <section className="stack">
     <div className="home-intro"><h1>{t('Find local services near you')}</h1><form className="search-bar" onSubmit={e => { e.preventDefault(); go('search', { query: query.trim() }); }}>
       <input aria-label={t('What work do you need?')} placeholder={t('e.g. Tractor rental')} value={query} onChange={e => setQuery(e.target.value)} /><button>{t('Search')}</button>
     </form><button className="light" onClick={() => go('search')}>{t('Explore Services')} →</button></div>
+    <LocationControl {...{ t, location, setLocation, radiusKm, setRadiusKm, toast }} />
     <h2>{t('Service categories')}</h2>
     <div className="grid">{CATEGORIES.map(c => <button key={c} className="tile" onClick={() => c === 'Bike Taxi' ? go('taxi') : go('search', { category: c })}><img src={art(c)} alt="" /><span>{t(c)}</span></button>)}</div>
     <div className="section-heading"><h2>{t('Popular Near You')}</h2><button className="link" onClick={() => go('search')}>{t('See all')} →</button></div>
@@ -231,13 +270,13 @@ function Home({ t, go, village }) {
 function ServiceCard({ post: p, t, go, pickup, drop }) {
   return <article className="service-card">
     <button className="service-summary" onClick={() => go('details', { post: p, pickup, drop })}>
-      <ServiceImage post={p} /><span><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span><b>{price(p)}</b></span>
+      <ServiceImage post={p} /><span><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span>{p.distanceKm != null && <span>{p.distanceKm} km {t('away')}</span>}<b>{price(p)}</b></span>
     </button>
     <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button className="light" onClick={() => go('details', { post: p, pickup, drop })}>{t('Details')}</button><button disabled={!p.available} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
   </article>;
 }
 
-function Search({ t, go, village, initial, query }) {
+function Search({ t, go, village, initial, query, location, setLocation, radiusKm, setRadiusKm, toast }) {
   const [q, setQ] = useState(query);
   const [category, setCategory] = useState(initial);
   const emptyFilters = { village: '', minPrice: '', maxPrice: '', availableOnly: true };
@@ -265,14 +304,15 @@ function Search({ t, go, village, initial, query }) {
     setOpen(null); triggers.current.filters?.focus();
   };
   const chooseSort = value => { setSort(value); setOpen(null); triggers.current.sort?.focus(); };
-  const [data, error, retry] = useData(() => api.search({ category, ...filters, sort }), [category, filters, sort]);
+  const [data, error, retry] = useData(() => api.search({ category, ...filters, sort, ...(location ? { ...location, radiusKm } : {}) }), [category, filters, sort, location, radiusKm]);
   const changeFilter = (name, value) => setDraft(old => ({ ...old, [name]: value }));
   const term = q.trim().toLocaleLowerCase();
-  const results = [...(data || [])].filter(p =>
+  const results = [...(data || [])].filter(p => (!location || p.distanceKm != null) &&
     (!term || [p.title, p.providerName, p.village, p.category, t(p.category)].some(v => v?.toLocaleLowerCase().includes(term))));
-  if (sort === 'recommended') results.sort((a, b) => Number(b.village === village) - Number(a.village === village));
+  if (sort === 'recommended' && !location) results.sort((a, b) => Number(b.village === village) - Number(a.village === village));
   return <section className="stack"><h1>{t('Search Services')}</h1>
     <button className="light location-change" onClick={() => go('village')}><LocationPin /> {village} · {t('Change')}</button>
+    <LocationControl {...{ t, location, setLocation, radiusKm, setRadiusKm, toast }} />
     <div className="search-tools" ref={panel}>
       <label>{t('Search Services')}<input type="search" placeholder={exampleText(t, 'Tractor')} value={q} onChange={e => setQ(e.target.value)} /></label>
       {['filters', 'sort'].map(name => <button key={name} ref={el => { triggers.current[name] = el; }} type="button" className="light filter-trigger"
@@ -302,7 +342,7 @@ function Search({ t, go, village, initial, query }) {
 function Details({ t, back, go, post: p, pickup, drop }) {
   return <section className="stack"><ScreenTitle title="Service Details" back={back} t={t} />
     <ServiceImage post={p} className="detail-image" /><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span>
-    <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p><h2>{price(p)}</h2>
+    <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p>{p.distanceKm != null && <p>{p.distanceKm} km {t('away')}</p>}<h2>{price(p)}</h2>
     <h2>{t('What is included')}</h2><p>{p.about || t('Contact the provider for details.')}</p>
     <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call Provider')}</a><button disabled={!p.available} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request Service')}</button></div>
   </section>;
@@ -397,6 +437,15 @@ function PostForm({ t, toast, village, post, done, available, setSaving }) {
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState(post?.category || '');
   const [unit, setUnit] = useState(post?.unit || '');
+  const [position, setPosition] = useState(post?.lat != null && post?.lng != null ? { lat: post.lat, lng: post.lng } : null);
+  const [locating, setLocating] = useState(false);
+  const captureLocation = async () => {
+    setLocating(true);
+    const next = await getPosition();
+    setLocating(false);
+    if (next.lat == null) { toast('Location not available'); return; }
+    setPosition(next);
+  };
   const [file, setFile] = useState(null);
   const fileInput = useRef(null);
   const [preview, setPreview] = useState('');
@@ -425,7 +474,7 @@ function PostForm({ t, toast, village, post, done, available, setSaving }) {
   const submit = async e => {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
-    const body = { ...fields, price: Number(fields.price), lat: post?.lat, lng: post?.lng, available };
+    const body = { ...fields, price: Number(fields.price), lat: position?.lat ?? null, lng: position?.lng ?? null, available };
     setBusy(true);
     setSaving(true);
     try {
@@ -449,6 +498,11 @@ function PostForm({ t, toast, village, post, done, available, setSaving }) {
     {input('providerName', 'Your name', { required: true, maxLength: 40 })}
     {input('phone', 'Mobile number', { type: 'tel', inputMode: 'numeric', maxLength: 10, onInput: digitsOnly, required: true, pattern: '[6-9][0-9]{9}' })}
     <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || ''} placeholder={exampleText(t, village)} /></label>
+    <div className="location-controls"><button type="button" className="light location-change" disabled={locating} onClick={captureLocation}>
+      <LocationPin />{t(locating ? 'Getting location…' : position ? 'Update service location' : 'Add service location')}</button>
+      {position && <button type="button" className="link" onClick={() => setPosition(null)}>{t('Remove location')}</button>}</div>
+    <small>{t(position ? 'Service location added' : 'Add GPS to show distance to customers.')}</small>
+    {position && <small>{t('Your service location is saved with this listing.')}</small>}
     <div className="row">{input('price', 'Price (₹)', { type: 'number', required: true, min: 1, step: '0.01' })}
       <label>{t('Per')}<select name="unit" required value={unit} onChange={e => setUnit(e.target.value)}><option value="" disabled>{exampleText(t, 'hr')}</option>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select></label></div>
     {input('about', 'About your service', { maxLength: 200 })}

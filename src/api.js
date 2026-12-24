@@ -98,7 +98,7 @@ export const getPosition = () => new Promise((resolve) => {
   navigator.geolocation.getCurrentPosition(
     (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
     () => resolve({}), // permission refused: search without distance
-    { timeout: 10000 },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
   );
 });
 // Example: api.search({ ...(await getPosition()), radiusKm: 10, category: 'JCB' })
