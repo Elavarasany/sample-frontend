@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import VillageScene from './VillageScene.jsx';
 import './welcome.css';
 
 function WelcomeIcon({ name }) {
@@ -13,7 +14,7 @@ function WelcomeIcon({ name }) {
 export default function Welcome({ t, lang, language, start, skip }) {
   const [replay, setReplay] = useState(0);
   return <section className="welcome-screen" key={replay}>
-    <div className="welcome-scene" aria-hidden="true"><img src="/welcome-field.png" alt="" /><div className="welcome-scrim" /></div>
+    <div className="welcome-scene" aria-hidden="true"><VillageScene /><div className="welcome-scrim" /></div>
     <div className="welcome-top">
       <div className="welcome-trust"><WelcomeIcon name="shield" /><span>{t('No registration • No password needed')}</span></div>
       <button className="welcome-replay" type="button" aria-label={t('Replay page animation')} onClick={() => setReplay(n => n + 1)}><WelcomeIcon name="replay" /></button>
