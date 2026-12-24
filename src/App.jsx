@@ -76,8 +76,23 @@ function State({ t, items }) {
 function Search({ t, go, toast, category: initial }) {
   const [category, setCategory] = useState(initial || '');
   const [q, setQ] = useState('');
-  const load = useCallback(async () => api.search({ ...(await getPosition()), radiusKm: 15, category, q }), [category, q]);
-  const [items] = useList(load, toast);
+  const [position, setPosition] = useState(null);
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    let active = true;
+    getPosition().then((pos) => { if (active) setPosition(pos); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (position === null) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      api.search({ ...position, radiusKm: 15, category, q: q.trim() })
+        .then((results) => { if (active) setItems(results); })
+        .catch((err) => { if (active) { setItems([]); toast(err.message); } });
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [position, category, q, toast]);
   const report = (id) => api.reportPost(id).then(() => toast('Reported')).catch((e) => toast(e.message));
   return (
     <>

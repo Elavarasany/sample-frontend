@@ -55,6 +55,7 @@ export const api = {
 };
 
 export const getPosition = () => new Promise((resolve) => {
+  if (!navigator.geolocation) { resolve({}); return; }
   navigator.geolocation.getCurrentPosition(
     (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
     () => resolve({}), // permission refused: search without distance
