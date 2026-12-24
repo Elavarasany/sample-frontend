@@ -1,4 +1,13 @@
 const ta = {
+  Example: 'உதாரணம்', Vedanthavadi: 'வேதாந்தவாடி', Tractor: 'டிராக்டர்',
+  'e.g. Tractor rental': 'உதா. டிராக்டர் வாடகை',
+  'Muthu Kumar': 'முத்து குமார்', 'Ramesh Kumar': 'ரமேஷ் குமார்',
+  'Village bus stop': 'கிராம பேருந்து நிறுத்தம்', 'Government hospital': 'அரசு மருத்துவமனை',
+  'Near the village bus stop': 'கிராம பேருந்து நிறுத்தம் அருகில்',
+  'Plough two acres of paddy field': 'இரண்டு ஏக்கர் நெல் வயலை உழ வேண்டும்',
+  '45 HP Tractor with Cultivator': '45 HP டிராக்டர் மற்றும் கல்டிவேட்டர்',
+  'Tractor with cultivator for paddy fields.': 'நெல் வயலுக்கு கல்டிவேட்டருடன் டிராக்டர்.',
+  'Enter the code saved from your previous device.': 'முந்தைய சாதனத்தில் சேமித்த குறியீட்டை உள்ளிடவும்.',
   'Find local workers and equipment easily': 'உள்ளூர் பணியாளர்களையும் கருவிகளையும் எளிதாகக் கண்டறியுங்கள்',
   'No registration • No password needed': 'பதிவு தேவையில்லை • கடவுச்சொல் தேவையில்லை',
   'Choose your language': 'உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்', Start: 'தொடங்கு', Skip: 'தவிர்',

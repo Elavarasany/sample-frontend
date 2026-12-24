@@ -22,6 +22,10 @@ const art = category => '/art/' + (ART[CATEGORIES.indexOf(category)] || 'tractor
 const price = p => '₹' + p.price + ' / ' + p.unit;
 const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
 
+function Hint({ t, example }) {
+  return <small className="field-hint">{t('Example')}: {t(example)}</small>;
+}
+
 function useData(loader, dependencies) {
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState(null);
@@ -115,7 +119,7 @@ function VillageScreen({ t, back, village, choose }) {
   const [selected, setSelected] = useState(village);
   const options = [...new Set([...VILLAGES, village, ...(query.trim() ? [query.trim()] : [])])].filter(v => v.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="stack"><ScreenTitle title="Choose your village" subtitle="No GPS permission required" back={back} t={t} />
-    <label>{t('Search village or panchayat')}<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Type village name')} /></label>
+    <label>{t('Search village or panchayat')}<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Type village name')} /><Hint t={t} example="Vedanthavadi" /></label>
     <h2>{t('Nearby villages')}</h2>
     {options.map(v => <button key={v} className={'village-option ' + (selected === v ? 'selected' : 'light')} onClick={() => setSelected(v)}><span>⌖ {v}</span><span>{selected === v ? '✓' : ''}</span></button>)}
     <button onClick={() => choose(selected)}>{t('Confirm')} {selected}</button>
@@ -128,7 +132,7 @@ function Home({ t, go, village }) {
   const sorted = [...(data || [])].sort((a, b) => Number(b.village === village) - Number(a.village === village));
   return <section className="stack">
     <div className="home-intro"><h1>{t('Find local services near you')}</h1><form className="search-bar" onSubmit={e => { e.preventDefault(); go('search', { query: query.trim() }); }}>
-      <input aria-label={t('What work do you need?')} placeholder={t('What work do you need?')} value={query} onChange={e => setQuery(e.target.value)} /><button>{t('Search')}</button>
+      <input aria-label={t('What work do you need?')} placeholder={t('e.g. Tractor rental')} value={query} onChange={e => setQuery(e.target.value)} /><button>{t('Search')}</button>
     </form><button className="light" onClick={() => go('search')}>{t('Explore Services')} →</button></div>
     <h2>{t('Service categories')}</h2>
     <div className="grid">{CATEGORIES.map(c => <button key={c} className="tile" onClick={() => c === 'Bike Taxi' ? go('taxi') : go('search', { category: c })}><img src={art(c)} alt="" /><span>{t(c)}</span></button>)}</div>
@@ -159,7 +163,7 @@ function Search({ t, go, village, initial, query }) {
     .sort((a, b) => Number(b.village === village) - Number(a.village === village));
   return <section className="stack"><h1>{t('Search Services')}</h1>
     <button className="light" onClick={() => go('village')}>⌖ {village} · {t('Change')}</button>
-    <input type="search" placeholder={t('Search tractor, coolie, spray...')} value={q} onChange={e => setQ(e.target.value)} />
+    <label>{t('Search Services')}<input type="search" placeholder={t('Search tractor, coolie, spray...')} value={q} onChange={e => setQ(e.target.value)} /><Hint t={t} example="Tractor" /></label>
     <select aria-label={t('Service type')} value={category} onChange={e => setCategory(e.target.value)}><option value="">{t('All categories')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select>
     <div className="chips">{[['all', 'All'], ['today', 'Available Today']].map(([f, label]) => <button key={f} className={filter === f ? 'selected' : 'light'} onClick={() => setFilter(f)}>{t(label)}</button>)}</div>
     <p>{t('Services found')} · {results.length}</p><DataState data={data} error={error} retry={retry} t={t} />
@@ -195,13 +199,13 @@ function RequestForm({ t, back, go, toast, post, village, pickup, drop }) {
   return <section className="stack"><ScreenTitle title="Request Service" back={back} t={t} />
     <div className="selected-service"><img src={art(post.category)} alt="" /><div><h2>{post.title}</h2><p>{post.providerName} · {price(post)}</p></div></div>
     <form onSubmit={submit}>
-      <label>{t('Your name')}<input name="name" required maxLength="40" /></label>
-      <label>{t('Mobile number')}<input name="phone" type="tel" required pattern="[6-9][0-9]{9}" /></label>
-      {post.category === 'Bike Taxi' && <><label>{t('Pickup place')}<input name="pickup" required defaultValue={pickup} maxLength="100" /></label><label>{t('Drop place')}<input name="drop" required defaultValue={drop} maxLength="100" /></label></>}
-      <label>{t('Landmark')}<input name="landmark" defaultValue={village + ' — Near Main Road'} maxLength="100" /></label>
+      <label>{t('Your name')}<input name="name" required maxLength="40" /><Hint t={t} example="Muthu Kumar" /></label>
+      <label>{t('Mobile number')}<input name="phone" type="tel" required pattern="[6-9][0-9]{9}" /><Hint t={t} example="9876543210" /></label>
+      {post.category === 'Bike Taxi' && <><label>{t('Pickup place')}<input name="pickup" required defaultValue={pickup} maxLength="100" /><Hint t={t} example="Village bus stop" /></label><label>{t('Drop place')}<input name="drop" required defaultValue={drop} maxLength="100" /><Hint t={t} example="Government hospital" /></label></>}
+      <label>{t('Landmark')}<input name="landmark" defaultValue={village + ' — Near Main Road'} maxLength="100" /><Hint t={t} example="Near the village bus stop" /></label>
       <h2>{t('When do you need it?')}</h2><div className="chips">{DAYS.map(d => <button type="button" key={d} className={day === d ? 'selected' : 'light'} onClick={() => setDay(d)}>{t(d)}</button>)}</div>
       <h2>{t('Time slot')}</h2><div className="chips">{SLOTS.map(s => <button type="button" key={s} className={slot === s ? 'selected' : 'light'} onClick={() => setSlot(s)}>{t(s)}</button>)}</div>
-      <label>{t('Details')}<textarea name="notes" maxLength="300" placeholder={t('Add notes for the provider')} /></label>
+      <label>{t('Details')}<textarea name="notes" maxLength="300" placeholder={t('Add notes for the provider')} /><Hint t={t} example="Plough two acres of paddy field" /></label>
       <button disabled={busy}>{t('Send Service Request')}</button>
     </form>
   </section>;
@@ -249,15 +253,16 @@ function PostForm({ t, toast, village, post, done }) {
     try { await (post ? api.updatePost(post.id, body) : api.createPost(body)); toast('Saved'); done(); }
     catch (err) { toast(err.message); setBusy(false); }
   };
-  const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={post?.[name] ?? ''} {...props} /></label>;
+  const examples = { title: '45 HP Tractor with Cultivator', providerName: 'Ramesh Kumar', phone: '9876543210', price: '650', about: 'Tractor with cultivator for paddy fields.' };
+  const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={post?.[name] ?? ''} {...props} /><Hint t={t} example={examples[name]} /></label>;
   return <form onSubmit={submit}>
-    <label>{t('Service type')}<select name="category" defaultValue={post?.category || CATEGORIES[0]}>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label>
+    <label>{t('Service type')}<select name="category" defaultValue={post?.category || CATEGORIES[0]}>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select><Hint t={t} example="Tractor Rental" /></label>
     {input('title', 'Service title', { required: true, maxLength: 60 })}
     {input('providerName', 'Your name', { required: true, maxLength: 40 })}
     {input('phone', 'Mobile number', { type: 'tel', required: true, pattern: '[6-9][0-9]{9}' })}
-    <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || village} /></label>
+    <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || village} /><Hint t={t} example="Vedanthavadi" /></label>
     <div className="row">{input('price', 'Price (₹)', { type: 'number', required: true, min: 1, step: '0.01' })}
-      <label>{t('Per')}<select name="unit" defaultValue={post?.unit || 'hr'}>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select></label></div>
+      <label>{t('Per')}<select name="unit" defaultValue={post?.unit || 'hr'}>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select><Hint t={t} example="hr" /></label></div>
     {input('about', 'About your service', { maxLength: 200 })}
     <button disabled={busy}>{t(post ? 'Save changes' : 'Publish service')}</button>
   </form>;
@@ -301,8 +306,8 @@ function Taxi({ t, go, back }) {
   const [drop, setDrop] = useState('');
   const [data, error, retry] = useData(() => api.search({ category: 'Bike Taxi' }), []);
   return <section className="stack"><ScreenTitle title="Bike Taxi" back={back} t={t} />
-    <label>{t('Pickup place')}<input value={pickup} onChange={e => setPickup(e.target.value)} /></label>
-    <label>{t('Drop place')}<input value={drop} onChange={e => setDrop(e.target.value)} /></label>
+    <label>{t('Pickup place')}<input value={pickup} onChange={e => setPickup(e.target.value)} /><Hint t={t} example="Village bus stop" /></label>
+    <label>{t('Drop place')}<input value={drop} onChange={e => setDrop(e.target.value)} /><Hint t={t} example="Government hospital" /></label>
     <p>{t('Agree the fare with the rider before you travel.')}</p>
     <DataState data={data} error={error} retry={retry} t={t} />
     {data?.map(p => <article key={p.id} className="stack"><div className="selected-service"><img src={art('Bike Taxi')} alt="" /><div><h2>{p.providerName}</h2><p>{p.village} · {price(p)}</p></div></div>
@@ -314,6 +319,6 @@ function Taxi({ t, go, back }) {
 function Recovery({ t, toast }) {
   const [code, setCode] = useState('');
   const restore = async () => { try { await api.recover(code); toast('Saved'); setCode(''); } catch (err) { toast(err.message); } };
-  return <div className="stack"><input value={code} onChange={e => setCode(e.target.value)} placeholder={t('Recovery code')} />
+  return <div className="stack"><label>{t('Recovery code')}<input value={code} onChange={e => setCode(e.target.value)} placeholder={t('Recovery code')} /><small className="field-hint">{t('Enter the code saved from your previous device.')}</small></label>
     <button className="light" onClick={restore} disabled={!code.trim()}>{t('Restore')}</button></div>;
 }
