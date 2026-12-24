@@ -7,7 +7,7 @@
   --muted: #546858;
   --line: #e3dac8;
   --paper: #fffdf8;
-  --shell: 760px;
+  --shell: 448px;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -100,7 +100,7 @@ article:has(> img) > p:first-of-type { grid-column: 2; grid-row: 2; align-self: 
 article:has(> img) > :not(img):not(h2):not(p:first-of-type) { grid-column: 1 / -1; }
 .row { display: flex; gap: 8px; align-items: stretch; }
 .row > * { flex: 1 1 0; min-width: 0; }
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tile {
   background: var(--paper);
   color: inherit;
@@ -145,7 +145,7 @@ nav button {
 nav svg { width: 23px; height: 23px; }
 
 /* Category cards use the supplied artwork at its original proportions. */
-.grid { gap: 14px; }
+.grid { gap: 12px; }
 .tile {
   background: #fff;
   color: #142638;
@@ -155,17 +155,10 @@ nav svg { width: 23px; height: 23px; }
   padding: 6px 7px 13px;
   gap: 5px;
   font-weight: 700;
-  font-size: clamp(13px, 3.5vw, 18px);
+  font-size: clamp(13px, 3.5vw, 16px);
   align-content: center;
 }
 .tile img { aspect-ratio: 240 / 156; object-fit: contain; background: #fff; }
-@media (max-width: 480px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-}
-@media (min-width: 600px) {
-  .grid { gap: 18px; }
-  .tile { padding: 8px 9px 15px; }
-}
 nav button.on { background: #e7f0df; color: var(--green); }
 .toast {
   position: fixed;
@@ -188,11 +181,7 @@ nav button.on { background: #e7f0df; color: var(--green); }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .row { flex-wrap: wrap; }
 }
-@media (min-width: 600px) {
-  main { padding-left: 28px; padding-right: 28px; gap: 18px; border-inline: 1px solid var(--line); }
-  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .tile { padding: 12px; }
-  form, article { padding: 22px; }
+@media (min-width: 448px) {
   nav { border-radius: 16px 16px 0 0; box-shadow: 0 -4px 18px #233b2b0b; }
 }
 @media (prefers-reduced-motion: no-preference) {
