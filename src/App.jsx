@@ -10,6 +10,18 @@ const CATS = {
 const art = (c) => `/art/${CATS[c] || 'tractor'}.svg`;
 const tel = (n) => `tel:${n}`;
 
+const NAV_ICONS = {
+  home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-7h6v7"/></>,
+  search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></>,
+  provide: <><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></>,
+  requests: <><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></>,
+  settings: <><circle cx="12" cy="12" r="3"/><path d="m10 3-.6 2.2-2 .9-2-.9-2 3.5 1.8 1.5v2.4l-1.8 1.5 2 3.5 2-.9 2 .9L10 21h4l.6-2.4 2-.9 2 .9 2-3.5-1.8-1.5v-2.4l1.8-1.5-2-3.5-2 .9-2-.9L14 3z"/></>,
+};
+
+function NavIcon({ name }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{NAV_ICONS[name]}</svg>;
+}
+
 export default function App() {
   const [lang, setLang] = useState(localStorage.getItem('vs-lang') || 'en');
   const [page, setPage] = useState({ name: 'home' });
@@ -27,7 +39,7 @@ export default function App() {
 
   return (
     <main>
-      <header><b>Village Seva</b><button onClick={toggleLang}>{lang === 'en' ? 'தமிழ்' : 'English'}</button></header>
+      <header><div className="brand"><span className="brand-mark" aria-hidden="true">VS</span><b>Village Seva</b></div><button onClick={toggleLang}>{lang === 'en' ? 'தமிழ்' : 'English'}</button></header>
       {page.name === 'home' && <Home {...p} />}
       {page.name === 'search' && <Search key={page.category} {...p} category={page.category} />}
       {page.name === 'request' && <RequestForm {...p} post={page.post} />}
@@ -35,10 +47,10 @@ export default function App() {
       {page.name === 'requests' && <Requests {...p} kind="sent" />}
       {page.name === 'settings' && <Settings {...p} toggleLang={toggleLang} />}
       {msg && <div className="toast" role="status">{t(msg)}</div>}
-      <nav>
+      <nav aria-label="Main navigation">
         {[['home', 'Home'], ['search', 'Search'], ['provide', 'Provide'], ['requests', 'Requests'], ['settings', 'Settings']]
           .map(([id, label]) => (
-            <button key={id} className={page.name === id ? 'on' : ''} onClick={() => go(id)}>{t(label)}</button>
+            <button key={id} className={page.name === id ? 'on' : ''} aria-current={page.name === id ? 'page' : undefined} onClick={() => go(id)}><NavIcon name={id} /><span>{t(label)}</span></button>
           ))}
       </nav>
     </main>
