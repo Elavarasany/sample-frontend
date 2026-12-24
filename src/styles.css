@@ -38,7 +38,7 @@ header {
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.brand b { font-size: clamp(19px, 4.8vw, 24px); letter-spacing: -.04em; }
+.brand b { font-size: clamp(19px, 4.8vw, 24px); letter-spacing: -.04em; word-spacing: -.12em; white-space: nowrap; }
 .brand-mark {
   display: block;
   width: 36px;
