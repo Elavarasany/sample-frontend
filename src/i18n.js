@@ -1,4 +1,8 @@
 const ta = {
+  Notifications: 'அறிவிப்புகள்', 'No notifications yet.': 'அறிவிப்புகள் எதுவும் இல்லை.',
+  'New service request': 'புதிய சேவைக் கோரிக்கை', 'Request confirmed': 'கோரிக்கை உறுதிசெய்யப்பட்டது',
+  'Request declined': 'கோரிக்கை மறுக்கப்பட்டது', 'Request cancelled': 'கோரிக்கை ரத்து செய்யப்பட்டது',
+  Provider: 'வழங்குநர்', Customer: 'வாடிக்கையாளர்', 'View request': 'கோரிக்கையைப் பார்க்கவும்',
   Example: 'உதாரணம்', Vedanthavadi: 'வேதாந்தவாடி', Tractor: 'டிராக்டர்',
   'e.g. Tractor rental': 'உதா. டிராக்டர் வாடகை',
   'Muthu Kumar': 'முத்து குமார்', 'Ramesh Kumar': 'ரமேஷ் குமார்',

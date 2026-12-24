@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { translator } from './i18n.js';
+import { mergeNotifications, readNotifications, saveNotifications } from './notifications.js';
 
 const CATEGORIES = ['Coolie / Labour', 'Tractor Rental', 'Goods Vehicle', 'Spray Machine', 'Harvester', 'JCB', 'Mason', 'Electrician', 'Plumber', 'Carpenter', 'Mechanic', 'Bike Taxi'];
 const ART = ['coolie', 'tractor', 'goods', 'spray', 'harvester', 'jcb', 'mason', 'electrician', 'plumber', 'carpenter', 'mechanic', 'bike'];
 const VILLAGES = ['Vedanthavadi', 'Anandhal', 'Avalurpet', 'Mangalam'];
 const DAYS = ['Today', 'Tomorrow', 'This Week'];
 const SLOTS = ['Morning (6–11 AM)', 'Evening (3–7 PM)'];
+const DEFAULT_UNITS = {
+  'Coolie / Labour': 'day', 'Tractor Rental': 'acre', 'Goods Vehicle': 'trip',
+  'Spray Machine': 'acre', Harvester: 'acre', JCB: 'hr', Mason: 'day',
+  Electrician: 'visit', Plumber: 'visit', Carpenter: 'day', Mechanic: 'visit', 'Bike Taxi': 'km',
+};
 const NAV = [['home', 'Home'], ['search', 'Search'], ['requests', 'Requests'], ['provide', 'Provide'], ['settings', 'Settings']];
 const ICONS = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-7h6v7"/></>,
@@ -14,6 +20,7 @@ const ICONS = {
   requests: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>,
   provide: <><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></>,
   settings: <><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></>,
+  bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 10h18c0-2-3-3-3-10Z"/><path d="M10 21h4"/></>,
 };
 function NavIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>;
@@ -29,6 +36,40 @@ const price = p => '₹' + p.price + ' / ' + p.unit;
 const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
 
 const exampleText = (t, example) => t('Example') + ': ' + t(example);
+const digitsOnly = e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10); };
+
+function useNotifications(enabled) {
+  const [items, setItems] = useState(readNotifications);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    let pending = false;
+    const poll = async () => {
+      if (pending) return;
+      pending = true;
+      const results = await Promise.allSettled([api.sentRequests(), api.incomingRequests()]);
+      pending = false;
+      if (!active) return;
+      setItems(previous => {
+        let next = previous;
+        if (results[0].status === 'fulfilled') next = mergeNotifications(next, 'customer', results[0].value);
+        if (results[1].status === 'fulfilled') next = mergeNotifications(next, 'provider', results[1].value);
+        saveNotifications(next);
+        return next;
+      });
+    };
+    poll();
+    const timer = setInterval(poll, 30000);
+    window.addEventListener('focus', poll);
+    return () => { active = false; clearInterval(timer); window.removeEventListener('focus', poll); };
+  }, [enabled]);
+  const markRead = () => setItems(previous => {
+    const next = previous.map(item => ({ ...item, read: true }));
+    saveNotifications(next);
+    return next;
+  });
+  return [items, markRead];
+}
 
 function useData(loader, dependencies) {
   const [revision, setRevision] = useState(0);
@@ -61,6 +102,7 @@ export default function App() {
   const [village, setVillage] = useState(() => localStorage.getItem('vs-village') || VILLAGES[0]);
   const [screen, setScreen] = useState({ name: 'welcome' });
   const [message, setMessage] = useState('');
+  const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name));
   const t = translator(lang);
   useEffect(() => {
     history.replaceState({ villageSeva: { name: 'welcome' } }, '');
@@ -84,7 +126,8 @@ export default function App() {
   const language = value => { localStorage.setItem('vs-lang', value); setLang(value); document.documentElement.lang = value; };
   const chooseVillage = value => { localStorage.setItem('vs-village', value); setVillage(value); };
   const shared = { t, go, back, toast, village };
-  const nav = ['home', 'search', 'requests', 'provide', 'settings'].includes(screen.name);
+  const nav = ['home', 'search', 'requests', 'provide', 'settings', 'notifications'].includes(screen.name);
+  const unread = notifications.filter(item => !item.read).length;
   return <main className={nav ? 'with-nav' : ''}>
     {screen.name === 'welcome' && <section className="welcome">
       <div className="welcome-hero"><img src="/art/village-field.jpg" alt="" /><h1>Village Seva</h1><p>{t('Find local workers and equipment easily')}</p><span className="pill">{t('No registration • No password needed')}</span></div>
@@ -97,6 +140,7 @@ export default function App() {
     {screen.name === 'village' && <VillageScreen {...shared} back={back} choose={value => { chooseVillage(value); go('home'); }} />}
     {nav && <header><div className="brand"><span className="brand-mark">VS</span><b>Village Seva</b></div><div className="header-actions">
       <button className="light header-action" onClick={() => go('village')}><LocationPin /> <span>{village}</span> ▾</button>
+      <button className="light bell-action" aria-label={t('Notifications') + (unread ? ' · ' + unread : '')} onClick={() => { markNotificationsRead(); go('notifications'); }}><NavIcon name="bell" />{unread > 0 && <span className="bell-badge">{unread > 99 ? '99+' : unread}</span>}</button>
       <button className="light language-action" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{lang === 'en' ? 'தமிழ்' : 'English'}</button>
     </div></header>}
     {screen.name === 'home' && <Home {...shared} language={language} lang={lang} />}
@@ -105,7 +149,8 @@ export default function App() {
     {screen.name === 'request' && <RequestForm {...shared} post={screen.post} pickup={screen.pickup} drop={screen.drop} />}
     {screen.name === 'confirm' && <section className="confirmation"><span className="success-mark">✓</span><h1>{t('Request Sent!')}</h1>{screen.id && <small>#{screen.id.slice(0, 8)}</small>}<p>{screen.title}</p><p>{screen.when} · {village}</p><button onClick={() => go('requests')}>{t('View My Requests')}</button><button className="light" onClick={() => go('home')}>{t('Back to Home')}</button></section>}
     {screen.name === 'requests' && <RequestList {...shared} />}
-    {screen.name === 'provide' && <Provide {...shared} />}
+    {screen.name === 'notifications' && <Notifications t={t} items={notifications} go={go} />}
+    {screen.name === 'provide' && <Provide key={screen.tab || 'default'} {...shared} initialTab={screen.tab} />}
     {screen.name === 'taxi' && <Taxi {...shared} />}
     {screen.name === 'settings' && <section className="stack"><h1>{t('Settings')}</h1>
       <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
@@ -204,7 +249,7 @@ function RequestForm({ t, back, go, toast, post, village, pickup, drop }) {
     <div className="selected-service"><img src={art(post.category)} alt="" /><div><h2>{post.title}</h2><p>{post.providerName} · {price(post)}</p></div></div>
     <form onSubmit={submit}>
       <label>{t('Your name')}<input name="name" required maxLength="40" placeholder={exampleText(t, 'Muthu Kumar')} /></label>
-      <label>{t('Mobile number')}<input name="phone" type="tel" required pattern="[6-9][0-9]{9}" placeholder={exampleText(t, '9876543210')} /></label>
+      <label>{t('Mobile number')}<input name="phone" type="tel" inputMode="numeric" maxLength={10} onInput={digitsOnly} required pattern="[6-9][0-9]{9}" placeholder={exampleText(t, '9876543210')} /></label>
       {post.category === 'Bike Taxi' && <><label>{t('Pickup place')}<input name="pickup" required defaultValue={pickup} maxLength="100" placeholder={exampleText(t, 'Village bus stop')} /></label><label>{t('Drop place')}<input name="drop" required defaultValue={drop} maxLength="100" placeholder={exampleText(t, 'Government hospital')} /></label></>}
       <label>{t('Landmark')}<input name="landmark" maxLength="100" placeholder={exampleText(t, 'Near the village bus stop')} /></label>
       <h2>{t('When do you need it?')}</h2><div className="chips">{DAYS.map(d => <button type="button" key={d} className={day === d ? 'selected' : 'light'} onClick={() => setDay(d)}>{t(d)}</button>)}</div>
@@ -234,8 +279,8 @@ function RequestList({ t, toast }) {
   </section>;
 }
 
-function Provide({ t, toast, village }) {
-  const [tab, setTab] = useState('Post service');
+function Provide({ t, toast, village, initialTab }) {
+  const [tab, setTab] = useState(initialTab || 'Post service');
   const [editing, setEditing] = useState(null);
   const done = () => { setEditing(null); setTab('My posts'); };
   const select = next => { setEditing(null); setTab(next); };
@@ -247,8 +292,31 @@ function Provide({ t, toast, village }) {
   </section>;
 }
 
+function Notifications({ t, items, go }) {
+  const labels = {
+    PENDING: 'New service request', ACCEPTED: 'Request confirmed',
+    DECLINED: 'Request declined', CANCELLED: 'Request cancelled',
+  };
+  return <section className="stack"><h1>{t('Notifications')}</h1>
+    {!items.length && <p className="notice">{t('No notifications yet.')}</p>}
+    {items.map(item => <article key={item.key} className="stack">
+      <div className="section-heading"><span className="pill">{t(item.role === 'provider' ? 'Provider' : 'Customer')}</span>
+        <small>{new Date(item.receivedAt).toLocaleString()}</small></div>
+      <h2>{t(labels[item.status] || item.status)}</h2><p>{item.title}</p>
+      <button className="light" onClick={() => item.role === 'provider' ? go('provide', { tab: 'Incoming' }) : go('requests')}>{t('View request')}</button>
+    </article>)}
+  </section>;
+}
+
 function PostForm({ t, toast, village, post, done }) {
   const [busy, setBusy] = useState(false);
+  const [category, setCategory] = useState(post?.category || '');
+  const [unit, setUnit] = useState(post?.unit || '');
+  const changeCategory = e => {
+    const next = e.target.value;
+    setCategory(next);
+    setUnit(DEFAULT_UNITS[next] || '');
+  };
   const submit = async e => {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
@@ -260,13 +328,13 @@ function PostForm({ t, toast, village, post, done }) {
   const examples = { title: '45 HP Tractor with Cultivator', providerName: 'Ramesh Kumar', phone: '9876543210', price: '650', about: 'Tractor with cultivator for paddy fields.' };
   const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={post?.[name] ?? ''} placeholder={exampleText(t, examples[name])} {...props} /></label>;
   return <form onSubmit={submit}>
-    <label>{t('Service type')}<select name="category" required defaultValue={post?.category || ''}><option value="" disabled>{exampleText(t, 'Tractor Rental')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label>
+    <label>{t('Service type')}<select name="category" required value={category} onChange={changeCategory}><option value="" disabled>{exampleText(t, 'Tractor Rental')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label>
     {input('title', 'Service title', { required: true, maxLength: 60 })}
     {input('providerName', 'Your name', { required: true, maxLength: 40 })}
-    {input('phone', 'Mobile number', { type: 'tel', required: true, pattern: '[6-9][0-9]{9}' })}
+    {input('phone', 'Mobile number', { type: 'tel', inputMode: 'numeric', maxLength: 10, onInput: digitsOnly, required: true, pattern: '[6-9][0-9]{9}' })}
     <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || ''} placeholder={exampleText(t, village)} /></label>
     <div className="row">{input('price', 'Price (₹)', { type: 'number', required: true, min: 1, step: '0.01' })}
-      <label>{t('Per')}<select name="unit" required defaultValue={post?.unit || ''}><option value="" disabled>{exampleText(t, 'hr')}</option>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select></label></div>
+      <label>{t('Per')}<select name="unit" required value={unit} onChange={e => setUnit(e.target.value)}><option value="" disabled>{exampleText(t, 'hr')}</option>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select></label></div>
     {input('about', 'About your service', { maxLength: 200 })}
     <button disabled={busy}>{t(post ? 'Save changes' : 'Publish service')}</button>
   </form>;

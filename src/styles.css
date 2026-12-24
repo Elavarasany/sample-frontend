@@ -224,6 +224,13 @@ button.selected { background: var(--green); color: white; border-color: var(--gr
 .location-label, .header-action, .location-change { display: flex; align-items: center; gap: 7px; }
 .location-change { justify-content: center; }
 .village-option .location-pin { width: 24px; height: 24px; flex-basis: 24px; }
+.bell-action { position: relative; width: 42px; min-width: 42px; padding: 8px; }
+.bell-action svg { width: 22px; height: 22px; }
+.bell-badge {
+  position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px;
+  padding: 0 4px; border-radius: 20px; background: #b43c29; color: white;
+  font-size: 10px; line-height: 19px; text-align: center; font-weight: 700;
+}
 .home-intro { display: grid; gap: 12px; }
 .search-bar { display: flex; padding: 0; border: 0; background: transparent; gap: 8px; }
 .search-bar input { flex: 1; min-width: 0; }
