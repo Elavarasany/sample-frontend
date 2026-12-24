@@ -61,3 +61,16 @@ main.welcome-shell { display: block; max-width: 448px; padding: 0; background: #
   .welcome-screen *, .welcome-screen *::before, .welcome-screen *::after { animation: none !important; transition: none !important; }
   .welcome-motion { display: none; }
 }
+
+/* OTP login is an overlay so the welcome hero artwork and layout remain unchanged. */
+.welcome-screen .welcome-login-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 18px;border:1px solid #b8c7bd;border-radius:999px;background:#fffdf8e8;color:#17442f;font-size:14px;font-weight:600}
+.welcome-login-backdrop{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;padding:14px;background:#0c1c137a;backdrop-filter:blur(5px)}
+.welcome-login-panel{position:relative;width:100%;max-width:400px;max-height:88%;overflow:auto;padding:25px 22px 18px;border:1px solid #e3e9e3;border-radius:24px;background:#fffefa;color:#1a1c1a;box-shadow:0 18px 60px #0003}
+.welcome-login-panel h2{margin:4px 0 6px;color:#123c29;font-size:23px}.welcome-login-panel p{color:#58645c;font-size:14px;line-height:1.5}
+.welcome-login-panel form{display:grid;gap:10px}.welcome-login-panel label{font-size:13px;font-weight:600}
+.welcome-login-panel input{box-sizing:border-box;width:100%;min-height:48px;padding:11px 13px;border:1px solid #cbd5cc;border-radius:12px;background:white;font:16px 'Instrument Sans',system-ui}
+.welcome-login-panel .welcome-login-submit{width:100%;min-height:48px;padding:11px 16px;border-radius:12px;background:#1b4935;color:white;font-size:15px;font-weight:600}
+.welcome-login-panel .welcome-login-submit:disabled{opacity:.55}
+.welcome-login-panel .welcome-login-resend,.welcome-login-panel .welcome-login-cancel{width:100%;min-height:38px;padding:8px;border-radius:10px;background:transparent;color:#315b43;font-size:13px;font-weight:600}
+.welcome-login-panel .welcome-login-error{color:#a22d25;font-size:13px}.welcome-login-panel .welcome-login-cancel{color:#5e675f}
+.welcome-login-close{position:absolute;top:10px;right:12px;width:34px!important;height:34px;border-radius:50%!important;background:#f0f3ef!important;color:#34443a;font-size:23px}
