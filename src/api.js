@@ -13,7 +13,7 @@ async function raw(path, { method = 'GET', body, token } = {}) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw Object.assign(new Error(err.error || 'Something went wrong'), { status: res.status });
+    throw Object.assign(new Error(err.error || err.detail || err.message || 'Something went wrong'), { status: res.status });
   }
   return res.status === 204 ? null : res.json();
 }
@@ -59,7 +59,16 @@ async function requestEvents(onChange, signal) {
   } finally { reader.releaseLock(); }
 }
 
+async function firebaseLogin(idToken) {
+  const existingToken = localStorage.getItem('vs-token');
+  const result = await raw('/api/auth/firebase', { method: 'POST', body: { idToken, ...(existingToken ? { existingToken } : {}) } });
+  if (!result.token) throw new Error('The server did not return an application session.');
+  localStorage.setItem('vs-token', result.token);
+  return result;
+}
+
 export const api = {
+  firebaseLogin,
   requestEvents,
   uploadImage: async (file) => {
     const form = new FormData();
@@ -69,7 +78,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Image upload failed. Please try again.');
+      throw new Error(err.error || err.detail || err.message || 'Image upload failed. Please try again.');
     }
     return res.json();
   },
