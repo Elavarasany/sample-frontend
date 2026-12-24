@@ -521,8 +521,15 @@ function PostForm({ t, toast, village, post, done, available, setSaving }) {
     {position && <small>{t('Your service location is saved with this listing.')}</small>}
     <div className="row">{input('price', 'Price (₹)', { type: 'number', required: true, min: 1, step: '0.01' })}
       <label>{t('Per')}<select name="unit" required value={unit} onChange={e => setUnit(e.target.value)}><option value="" disabled>{exampleText(t, 'hr')}</option>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select></label></div>
-    {input('about', 'About your service', { maxLength: 200 })}
-    <label>{t('Service photo (optional)')}<input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseImage} /></label>
+    <label>{t('About your service (optional)')}<textarea name="about" maxLength={200} defaultValue={post?.about || ''} placeholder={exampleText(t, examples.about)} /></label>
+    <div className="photo-field">
+      <span id="photo-label">{t('Service photo (optional)')}</span>
+      <label className="photo-picker">
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" aria-labelledby="photo-label" onChange={chooseImage} />
+        <span className="photo-picker-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg></span>
+        <span className="photo-picker-text"><strong>{t('Choose photo')}</strong><small>{file?.name || t('Select an image from your device')}</small></span>
+      </label>
+    </div>
     {(preview || imageUrl) && <div className="photo-preview"><img src={preview || imageUrl} alt={t('Service photo')} />
       <button type="button" className="light" onClick={() => { setFile(null); setImageUrl(null); if (fileInput.current) fileInput.current.value = ''; }}>{t('Remove photo')}</button></div>}
     <small>{t('JPEG, PNG or WebP, up to 5 MB. Without a photo, the category image is shown.')}</small>
