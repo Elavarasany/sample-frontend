@@ -246,6 +246,8 @@ button.service-summary {
 }
 .service-summary img, .selected-service img { width: 76px; height: 76px; object-fit: contain; border-radius: 12px; background: #f4f0e5; flex: 0 0 76px; }
 .service-summary > span { display: grid; gap: 3px; min-width: 0; }
+.distance-badge, .service-summary .distance-badge { display: inline-flex; align-items: center; gap: 4px; width: fit-content; padding: 4px 8px; border-radius: 999px; background: #e7f0df; color: var(--green); font-size: 14px; font-weight: 700; }
+.distance-badge .location-pin { width: 15px; height: 15px; }
 .service-summary strong { font-size: 18px; line-height: 1.25; }
 .service-summary span span:not(.pill), .selected-service p { font-weight: 400; color: var(--muted); font-size: 14px; }
 .service-card .row > * { font-size: 14px; padding-inline: 6px; }

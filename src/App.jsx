@@ -44,6 +44,11 @@ function Toggle({ checked, onChange, children, disabled = false }) {
   return <label className="small-toggle"><input type="checkbox" role="switch" checked={checked} disabled={disabled}
     onChange={e => onChange(e.target.checked)} /><span>{children}</span></label>;
 }
+function DistanceBadge({ km, t }) {
+  if (km == null || !Number.isFinite(km) || km < 0) return null;
+  const distance = km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+  return <span className="distance-badge"><LocationPin />{distance} {t('away from you')}</span>;
+}
 function LocationControl({ t, location, setLocation, radiusKm, setRadiusKm, toast }) {
   const [loading, setLoading] = useState(false);
   const locate = async () => {
@@ -263,14 +268,14 @@ function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, to
     <div className="section-heading"><h2>{t('Popular Near You')}</h2><button className="link" onClick={() => go('search')}>{t('See all')} →</button></div>
     <DataState data={data} error={error} retry={retry} t={t} />
     {sorted.slice(0, 3).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}
-    {data?.length > 3 && <><h2>{t('Recently Added')}</h2>{data.slice(3, 6).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}</>}
+    {sorted.length > 3 && <><h2>{t('Recently Added')}</h2>{sorted.slice(3, 6).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}</>}
   </section>;
 }
 
 function ServiceCard({ post: p, t, go, pickup, drop }) {
   return <article className="service-card">
     <button className="service-summary" onClick={() => go('details', { post: p, pickup, drop })}>
-      <ServiceImage post={p} /><span><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span>{p.distanceKm != null && <span>{p.distanceKm} km {t('away')}</span>}<b>{price(p)}</b></span>
+      <ServiceImage post={p} /><span><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span><DistanceBadge km={p.distanceKm} t={t} /><b>{price(p)}</b></span>
     </button>
     <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button className="light" onClick={() => go('details', { post: p, pickup, drop })}>{t('Details')}</button><button disabled={!p.available} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
   </article>;
@@ -342,7 +347,7 @@ function Search({ t, go, village, initial, query, location, setLocation, radiusK
 function Details({ t, back, go, post: p, pickup, drop }) {
   return <section className="stack"><ScreenTitle title="Service Details" back={back} t={t} />
     <ServiceImage post={p} className="detail-image" /><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span>
-    <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p>{p.distanceKm != null && <p>{p.distanceKm} km {t('away')}</p>}<h2>{price(p)}</h2>
+    <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p><DistanceBadge km={p.distanceKm} t={t} /><h2>{price(p)}</h2>
     <h2>{t('What is included')}</h2><p>{p.about || t('Contact the provider for details.')}</p>
     <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call Provider')}</a><button disabled={!p.available} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request Service')}</button></div>
   </section>;
@@ -548,16 +553,17 @@ function Incoming({ t, toast }) {
   </div>;
 }
 
-function Taxi({ t, go, back }) {
+function Taxi({ t, go, back, location, setLocation, radiusKm, setRadiusKm, toast }) {
   const [pickup, setPickup] = useState('');
   const [drop, setDrop] = useState('');
-  const [data, error, retry] = useData(() => api.search({ category: 'Bike Taxi' }), []);
+  const [data, error, retry] = useData(() => api.search({ category: 'Bike Taxi', ...(location ? { ...location, radiusKm } : {}) }), [location, radiusKm]);
   return <section className="stack"><ScreenTitle title="Bike Taxi" back={back} t={t} />
+    <LocationControl {...{ t, location, setLocation, radiusKm, setRadiusKm, toast }} />
     <label>{t('Pickup place')}<input value={pickup} onChange={e => setPickup(e.target.value)} placeholder={exampleText(t, 'Village bus stop')} /></label>
     <label>{t('Drop place')}<input value={drop} onChange={e => setDrop(e.target.value)} placeholder={exampleText(t, 'Government hospital')} /></label>
     <p>{t('Agree the fare with the rider before you travel.')}</p>
     <DataState data={data} error={error} retry={retry} t={t} />
-    {data?.map(p => <article key={p.id} className="stack"><div className="selected-service"><ServiceImage post={p} /><div><h2>{p.providerName}</h2><p>{p.village} · {price(p)}</p></div></div>
+    {data?.filter(p => !location || p.distanceKm != null).map(p => <article key={p.id} className="stack"><div className="selected-service"><ServiceImage post={p} /><div><h2>{p.providerName}</h2><p>{p.village} · {price(p)}</p><DistanceBadge km={p.distanceKm} t={t} /></div></div>
       <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button disabled={!pickup.trim() || !drop.trim()} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
     </article>)}
   </section>;

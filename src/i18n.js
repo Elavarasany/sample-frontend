@@ -1,4 +1,5 @@
 const ta = {
+  'away from you': 'உங்களிடமிருந்து தொலைவில்',
   'Getting location…': 'இருப்பிடம் பெறப்படுகிறது…', 'Turn off nearby search': 'அருகிலுள்ள தேடலை நிறுத்து',
   'Search radius': 'தேடல் ஆரம்', away: 'தொலைவில்', 'Update service location': 'சேவை இருப்பிடத்தை மாற்று',
   'Add service location': 'சேவை இருப்பிடத்தைச் சேர்', 'Remove location': 'இருப்பிடத்தை நீக்கு',
