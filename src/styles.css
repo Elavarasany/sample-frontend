@@ -220,6 +220,10 @@ button.selected { background: var(--green); color: white; border-color: var(--gr
 .back { width: 44px; min-width: 44px; padding: 0; font-size: 24px; }
 .header-action { width: auto; max-width: 53%; padding: 8px 10px; font-size: 14px; }
 .village-option { display: flex; justify-content: space-between; text-align: left; min-height: 62px; padding: 12px 16px; }
+.location-pin { width: 20px; height: 20px; flex: 0 0 20px; }
+.location-label, .header-action, .location-change { display: flex; align-items: center; gap: 7px; }
+.location-change { justify-content: center; }
+.village-option .location-pin { width: 24px; height: 24px; flex-basis: 24px; }
 .home-intro { display: grid; gap: 12px; }
 .search-bar { display: flex; padding: 0; border: 0; background: transparent; gap: 8px; }
 .search-bar input { flex: 1; min-width: 0; }

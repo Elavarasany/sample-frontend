@@ -18,6 +18,12 @@ const ICONS = {
 function NavIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>;
 }
+function LocationPin() {
+  return <svg className="location-pin" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+    <circle cx="12" cy="10" r="2.5" />
+  </svg>;
+}
 const art = category => '/art/' + (ART[CATEGORIES.indexOf(category)] || 'tractor') + '.png';
 const price = p => '₹' + p.price + ' / ' + p.unit;
 const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
@@ -90,7 +96,7 @@ export default function App() {
     </section>}
     {screen.name === 'village' && <VillageScreen {...shared} back={back} choose={value => { chooseVillage(value); go('home'); }} />}
     {nav && <header><div className="brand"><span className="brand-mark">VS</span><b>Village Seva</b></div><div className="header-actions">
-      <button className="light header-action" onClick={() => go('village')}>⌖ {village} ▾</button>
+      <button className="light header-action" onClick={() => go('village')}><LocationPin /> <span>{village}</span> ▾</button>
       <button className="light language-action" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{lang === 'en' ? 'தமிழ்' : 'English'}</button>
     </div></header>}
     {screen.name === 'home' && <Home {...shared} language={language} lang={lang} />}
@@ -119,7 +125,7 @@ function VillageScreen({ t, back, village, choose }) {
   return <section className="stack"><ScreenTitle title="Choose your village" subtitle="No GPS permission required" back={back} t={t} />
     <label>{t('Search village or panchayat')}<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={exampleText(t, 'Vedanthavadi')} /></label>
     <h2>{t('Nearby villages')}</h2>
-    {options.map(v => <button key={v} className={'village-option ' + (selected === v ? 'selected' : 'light')} onClick={() => setSelected(v)}><span>⌖ {v}</span><span>{selected === v ? '✓' : ''}</span></button>)}
+    {options.map(v => <button key={v} className={'village-option ' + (selected === v ? 'selected' : 'light')} aria-pressed={selected === v} onClick={() => setSelected(v)}><span className="location-label"><LocationPin /> {v}</span><span aria-hidden="true">{selected === v ? '✓' : ''}</span></button>)}
     <button onClick={() => choose(selected)}>{t('Confirm')} {selected}</button>
   </section>;
 }
@@ -160,7 +166,7 @@ function Search({ t, go, village, initial, query }) {
     (!term || [p.title, p.providerName, p.village, p.category, t(p.category)].some(v => v?.toLocaleLowerCase().includes(term))))
     .sort((a, b) => Number(b.village === village) - Number(a.village === village));
   return <section className="stack"><h1>{t('Search Services')}</h1>
-    <button className="light" onClick={() => go('village')}>⌖ {village} · {t('Change')}</button>
+    <button className="light location-change" onClick={() => go('village')}><LocationPin /> {village} · {t('Change')}</button>
     <label>{t('Search Services')}<input type="search" placeholder={exampleText(t, 'Tractor')} value={q} onChange={e => setQ(e.target.value)} /></label>
     <select aria-label={t('Service type')} value={category} onChange={e => setCategory(e.target.value)}><option value="">{t('All categories')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select>
     <div className="chips">{[['all', 'All'], ['today', 'Available Today']].map(([f, label]) => <button key={f} className={filter === f ? 'selected' : 'light'} onClick={() => setFilter(f)}>{t(label)}</button>)}</div>
