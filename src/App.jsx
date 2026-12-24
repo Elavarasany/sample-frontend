@@ -1,302 +1,319 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, getPosition } from './api.js';
+import { api } from './api.js';
 import { translator } from './i18n.js';
 
-const CATS = {
-  'Coolie / Labour': 'coolie', 'Tractor Rental': 'tractor', 'Goods Vehicle': 'goods', 'Spray Machine': 'spray',
-  Harvester: 'harvester', JCB: 'jcb', Mason: 'mason', Electrician: 'electrician', Plumber: 'plumber',
-  Carpenter: 'carpenter', Mechanic: 'mechanic', 'Bike Taxi': 'bike',
-};
-const art = (c) => `/art/${CATS[c] || 'tractor'}.svg`;
-const tel = (n) => `tel:${n}`;
-
-const NAV_ICONS = {
+const CATEGORIES = ['Coolie / Labour', 'Tractor Rental', 'Goods Vehicle', 'Spray Machine', 'Harvester', 'JCB', 'Mason', 'Electrician', 'Plumber', 'Carpenter', 'Mechanic', 'Bike Taxi'];
+const ART = ['coolie', 'tractor', 'goods', 'spray', 'harvester', 'jcb', 'mason', 'electrician', 'plumber', 'carpenter', 'mechanic', 'bike'];
+const VILLAGES = ['Vedanthavadi', 'Anandhal', 'Avalurpet', 'Mangalam'];
+const DAYS = ['Today', 'Tomorrow', 'This Week'];
+const SLOTS = ['Morning (6–11 AM)', 'Evening (3–7 PM)'];
+const NAV = [['home', 'Home'], ['search', 'Search'], ['requests', 'Requests'], ['provide', 'Provide'], ['settings', 'Settings']];
+const ICONS = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-7h6v7"/></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></>,
+  requests: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>,
   provide: <><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></>,
-  requests: <><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></>,
-  settings: <><circle cx="12" cy="12" r="3"/><path d="m10 3-.6 2.2-2 .9-2-.9-2 3.5 1.8 1.5v2.4l-1.8 1.5 2 3.5 2-.9 2 .9L10 21h4l.6-2.4 2-.9 2 .9 2-3.5-1.8-1.5v-2.4l1.8-1.5-2-3.5-2 .9-2-.9L14 3z"/></>,
+  settings: <><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></>,
 };
-
 function NavIcon({ name }) {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{NAV_ICONS[name]}</svg>;
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>;
+}
+const art = category => '/art/' + (ART[CATEGORIES.indexOf(category)] || 'tractor') + '.svg';
+const price = p => '₹' + p.price + ' / ' + p.unit;
+const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
+
+function useData(loader, dependencies) {
+  const [revision, setRevision] = useState(0);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    setData(null);
+    setError('');
+    loader().then(result => { if (active) setData(result); })
+      .catch(err => { if (active) { setError(err.message); setData([]); } });
+    return () => { active = false; };
+  }, [...dependencies, revision]);
+  return [data, error, () => setRevision(n => n + 1)];
+}
+
+function DataState({ data, error, retry, t }) {
+  if (error) return <div className="notice" role="alert"><p>{t('Could not load services')} · {error}</p><button className="light" onClick={retry}>{t('Retry')}</button></div>;
+  if (data === null) return <p role="status">{t('Loading…')}</p>;
+  if (!data.length) return <p className="notice">{t('Nothing here yet.')}</p>;
+  return null;
+}
+
+function ScreenTitle({ title, back, t, subtitle }) {
+  return <div className="screen-title"><button className="back light" onClick={back} aria-label={t('Back')}>←</button><div><h1>{t(title)}</h1>{subtitle && <p>{t(subtitle)}</p>}</div></div>;
 }
 
 export default function App() {
-  const [lang, setLang] = useState(localStorage.getItem('vs-lang') || 'en');
-  const [page, setPage] = useState({ name: 'home' });
-  const [msg, setMsg] = useState('');
+  const [lang, setLang] = useState(() => localStorage.getItem('vs-lang') || 'en');
+  const [village, setVillage] = useState(() => localStorage.getItem('vs-village') || VILLAGES[0]);
+  const [screen, setScreen] = useState({ name: 'welcome' });
+  const [message, setMessage] = useState('');
   const t = translator(lang);
-  const toast = useCallback((m) => { setMsg(m); setTimeout(() => setMsg(''), 3000); }, []);
-  const go = (name, extra = {}) => { setPage({ name, ...extra }); window.scrollTo(0, 0); };
-  const toggleLang = () => {
-    const next = lang === 'en' ? 'ta' : 'en';
-    localStorage.setItem('vs-lang', next);
-    setLang(next);
-  };
-  useEffect(() => { if (localStorage.getItem('vs-token')) api.refresh().catch(() => {}); }, []);
-  const p = { t, go, toast };
-
-  return (
-    <main>
-      <header><div className="brand"><span className="brand-mark" aria-hidden="true">VS</span><b>Village Seva</b></div><button onClick={toggleLang}>{lang === 'en' ? 'தமிழ்' : 'English'}</button></header>
-      {page.name === 'home' && <Home {...p} />}
-      {page.name === 'search' && <Search key={page.category} {...p} category={page.category} />}
-      {page.name === 'request' && <RequestForm {...p} post={page.post} />}
-      {page.name === 'provide' && <Provide {...p} />}
-      {page.name === 'requests' && <Requests {...p} kind="sent" />}
-      {page.name === 'settings' && <Settings {...p} toggleLang={toggleLang} />}
-      {msg && <div className="toast" role="status">{t(msg)}</div>}
-      <nav aria-label="Main navigation">
-        {[['home', 'Home'], ['search', 'Search'], ['provide', 'Provide'], ['requests', 'Requests'], ['settings', 'Settings']]
-          .map(([id, label]) => (
-            <button key={id} className={page.name === id ? 'on' : ''} aria-current={page.name === id ? 'page' : undefined} onClick={() => go(id)}><NavIcon name={id} /><span>{t(label)}</span></button>
-          ))}
-      </nav>
-    </main>
-  );
-}
-
-function Home({ t, go }) {
-  return (
-    <>
-      <h1>{t('Service categories')}</h1>
-      <div className="grid">
-        {Object.keys(CATS).map((c) => (
-          <button key={c} className="tile" onClick={() => go('search', { category: c })}>
-            <img src={art(c)} alt="" /><span>{t(c)}</span>
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
-/** Loads a list and exposes reload(); shows errors as a toast. */
-function useList(load, toast) {
-  const [items, setItems] = useState(null);
-  const reload = useCallback(() => load().then(setItems).catch((e) => { setItems([]); toast(e.message); }), [load, toast]);
-  useEffect(() => { reload(); }, [reload]);
-  return [items, reload];
-}
-
-function State({ t, items }) {
-  if (!items) return <p>{t('Loading… the server may take a minute to wake.')}</p>;
-  return items.length ? null : <p>{t('Nothing here yet.')}</p>;
-}
-
-function Search({ t, go, toast, category: initial }) {
-  const [category, setCategory] = useState(initial || '');
-  const [q, setQ] = useState('');
-  const [position, setPosition] = useState(null);
-  const [items, setItems] = useState(null);
   useEffect(() => {
-    let active = true;
-    getPosition().then((pos) => { if (active) setPosition(pos); });
-    return () => { active = false; };
+    history.replaceState({ villageSeva: { name: 'welcome' } }, '');
+    const pop = e => { setScreen(e.state?.villageSeva || { name: 'home' }); window.scrollTo(0, 0); };
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
   }, []);
+  const go = (name, extra = {}) => {
+    const next = { name, ...extra };
+    history.pushState({ villageSeva: next }, '');
+    setScreen(next);
+    window.scrollTo(0, 0);
+  };
+  const back = () => { if (history.state?.villageSeva?.name !== 'welcome') history.back(); else go('home'); };
+  const toast = useCallback(text => { setMessage(text); }, []);
   useEffect(() => {
-    if (position === null) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      api.search({ ...position, radiusKm: 15, category, q: q.trim() })
-        .then((results) => { if (active) setItems(results); })
-        .catch((err) => { if (active) { setItems([]); toast(err.message); } });
-    }, 250);
-    return () => { active = false; clearTimeout(timer); };
-  }, [position, category, q, toast]);
-  const report = (id) => api.reportPost(id).then(() => toast('Reported')).catch((e) => toast(e.message));
-  return (
-    <>
-      <input placeholder={t('Search name or village')} value={q} onChange={(e) => setQ(e.target.value)} />
-      <select value={category} onChange={(e) => setCategory(e.target.value)}>
-        <option value="">{t('All')}</option>
-        {Object.keys(CATS).map((c) => <option key={c} value={c}>{t(c)}</option>)}
-      </select>
-      <State t={t} items={items} />
-      {items?.map((s) => (
-        <article key={s.id}>
-          <img src={art(s.category)} alt="" />
-          <h2>{s.title}</h2>
-          <p>{s.providerName} • {s.village}{s.distanceKm != null && ` • ${s.distanceKm} km`}</p>
-          <p><b>₹{s.price} / {s.unit}</b></p>
-          {s.about && <p>{s.about}</p>}
-          <div className="row">
-            <a className="btn light" href={tel(s.phone)}>{t('Call')}</a>
-            <button onClick={() => go('request', { post: s })}>{t('Request')}</button>
-          </div>
-          <button className="link" onClick={() => report(s.id)}>{t('Report')}</button>
-        </article>
-      ))}
-    </>
-  );
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(''), 3500);
+    return () => clearTimeout(timer);
+  }, [message]);
+  const language = value => { localStorage.setItem('vs-lang', value); setLang(value); document.documentElement.lang = value; };
+  const chooseVillage = value => { localStorage.setItem('vs-village', value); setVillage(value); };
+  const shared = { t, go, back, toast, village };
+  const nav = ['home', 'search', 'requests', 'provide', 'settings'].includes(screen.name);
+  return <main className={nav ? 'with-nav' : ''}>
+    {screen.name === 'welcome' && <section className="welcome">
+      <div className="welcome-hero"><img src="/art/village-field.jpg" alt="" /><h1>Village Seva</h1><p>{t('Find local workers and equipment easily')}</p><span className="pill">{t('No registration • No password needed')}</span></div>
+      <div><h2>{t('Choose your language')}</h2><div className="choices">
+        {['en', 'ta'].map(l => <button key={l} className={lang === l ? 'selected' : 'light'} onClick={() => language(l)}>{l === 'en' ? 'English' : 'தமிழ்'}</button>)}
+      </div></div>
+      <button onClick={() => go('village')}>{t('Start')} →</button>
+      <button className="link" onClick={() => go('home')}>{t('Skip')}</button>
+    </section>}
+    {screen.name === 'village' && <VillageScreen {...shared} back={back} choose={value => { chooseVillage(value); go('home'); }} />}
+    {nav && <header><div className="brand"><span className="brand-mark">VS</span><b>Village Seva</b></div><div className="header-actions">
+      <button className="light header-action" onClick={() => go('village')}>⌖ {village} ▾</button>
+      <button className="light language-action" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{lang === 'en' ? 'தமிழ்' : 'English'}</button>
+    </div></header>}
+    {screen.name === 'home' && <Home {...shared} language={language} lang={lang} />}
+    {screen.name === 'search' && <Search key={JSON.stringify(screen)} {...shared} initial={screen.category || ''} query={screen.query || ''} />}
+    {screen.name === 'details' && <Details {...shared} post={screen.post} />}
+    {screen.name === 'request' && <RequestForm {...shared} post={screen.post} pickup={screen.pickup} drop={screen.drop} />}
+    {screen.name === 'confirm' && <section className="confirmation"><span className="success-mark">✓</span><h1>{t('Request Sent!')}</h1>{screen.id && <small>#{screen.id.slice(0, 8)}</small>}<p>{screen.title}</p><p>{screen.when} · {village}</p><button onClick={() => go('requests')}>{t('View My Requests')}</button><button className="light" onClick={() => go('home')}>{t('Back to Home')}</button></section>}
+    {screen.name === 'requests' && <RequestList {...shared} />}
+    {screen.name === 'provide' && <Provide {...shared} />}
+    {screen.name === 'taxi' && <Taxi {...shared} />}
+    {screen.name === 'settings' && <section className="stack"><h1>{t('Settings')}</h1>
+      <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
+      <button className="light" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{t('Language')} · English / தமிழ்</button>
+      <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
+      <p>{t('Recovery code')} · {localStorage.getItem('vs-recovery') || '—'}</p><Recovery t={t} toast={toast} />
+    </section>}
+    {nav && <nav aria-label="Main navigation">{NAV.map(([id, label]) => <button key={id} className={screen.name === id ? 'on' : ''} aria-current={screen.name === id ? 'page' : undefined} onClick={() => go(id)}><NavIcon name={id} />{t(label)}</button>)}</nav>}
+    {message && <div className="toast" role="status">{t(message)}</div>}
+  </main>;
 }
 
-function Field({ label, children }) {
-  return <label>{label}{children}</label>;
+function VillageScreen({ t, back, village, choose }) {
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState(village);
+  const options = [...new Set([...VILLAGES, village, ...(query.trim() ? [query.trim()] : [])])].filter(v => v.toLowerCase().includes(query.trim().toLowerCase()));
+  return <section className="stack"><ScreenTitle title="Choose your village" subtitle="No GPS permission required" back={back} t={t} />
+    <label>{t('Search village or panchayat')}<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Type village name')} /></label>
+    <h2>{t('Nearby villages')}</h2>
+    {options.map(v => <button key={v} className={'village-option ' + (selected === v ? 'selected' : 'light')} onClick={() => setSelected(v)}><span>⌖ {v}</span><span>{selected === v ? '✓' : ''}</span></button>)}
+    <button onClick={() => choose(selected)}>{t('Confirm')} {selected}</button>
+  </section>;
 }
 
-function RequestForm({ t, go, toast, post }) {
+function Home({ t, go, village }) {
+  const [query, setQuery] = useState('');
+  const [data, error, retry] = useData(() => api.search(), []);
+  const sorted = [...(data || [])].sort((a, b) => Number(b.village === village) - Number(a.village === village));
+  return <section className="stack">
+    <div className="home-intro"><h1>{t('Find local services near you')}</h1><form className="search-bar" onSubmit={e => { e.preventDefault(); go('search', { query: query.trim() }); }}>
+      <input aria-label={t('What work do you need?')} placeholder={t('What work do you need?')} value={query} onChange={e => setQuery(e.target.value)} /><button>{t('Search')}</button>
+    </form><button className="light" onClick={() => go('search')}>{t('Explore Services')} →</button></div>
+    <h2>{t('Service categories')}</h2>
+    <div className="grid">{CATEGORIES.map(c => <button key={c} className="tile" onClick={() => c === 'Bike Taxi' ? go('taxi') : go('search', { category: c })}><img src={art(c)} alt="" /><span>{t(c)}</span></button>)}</div>
+    <div className="section-heading"><h2>{t('Popular Near You')}</h2><button className="link" onClick={() => go('search')}>{t('See all')} →</button></div>
+    <DataState data={data} error={error} retry={retry} t={t} />
+    {sorted.slice(0, 3).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}
+    {data?.length > 3 && <><h2>{t('Recently Added')}</h2>{data.slice(3, 6).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}</>}
+  </section>;
+}
+
+function ServiceCard({ post: p, t, go, pickup, drop }) {
+  return <article className="service-card">
+    <button className="service-summary" onClick={() => go('details', { post: p, pickup, drop })}>
+      <img src={art(p.category)} alt="" /><span><span className="pill">{t('Available')}</span><strong>{p.title}</strong><span>{p.providerName} · {p.village}</span><b>{price(p)}</b></span>
+    </button>
+    <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button className="light" onClick={() => go('details', { post: p, pickup, drop })}>{t('Details')}</button><button onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
+  </article>;
+}
+
+function Search({ t, go, village, initial, query }) {
+  const [q, setQ] = useState(query);
+  const [category, setCategory] = useState(initial);
+  const [filter, setFilter] = useState('all');
+  const [data, error, retry] = useData(() => api.search({ category }), [category]);
+  const term = q.trim().toLocaleLowerCase();
+  const results = [...(data || [])].filter(p => (filter !== 'today' || p.available) &&
+    (!term || [p.title, p.providerName, p.village, p.category, t(p.category)].some(v => v?.toLocaleLowerCase().includes(term))))
+    .sort((a, b) => Number(b.village === village) - Number(a.village === village));
+  return <section className="stack"><h1>{t('Search Services')}</h1>
+    <button className="light" onClick={() => go('village')}>⌖ {village} · {t('Change')}</button>
+    <input type="search" placeholder={t('Search tractor, coolie, spray...')} value={q} onChange={e => setQ(e.target.value)} />
+    <select aria-label={t('Service type')} value={category} onChange={e => setCategory(e.target.value)}><option value="">{t('All categories')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select>
+    <div className="chips">{[['all', 'All'], ['today', 'Available Today']].map(([f, label]) => <button key={f} className={filter === f ? 'selected' : 'light'} onClick={() => setFilter(f)}>{t(label)}</button>)}</div>
+    <p>{t('Services found')} · {results.length}</p><DataState data={data} error={error} retry={retry} t={t} />
+    {results.map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}
+  </section>;
+}
+
+function Details({ t, back, go, post: p, pickup, drop }) {
+  return <section className="stack"><ScreenTitle title="Service Details" back={back} t={t} />
+    <img className="detail-image" src={art(p.category)} alt="" /><span className="pill">{t('Available')}</span>
+    <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p><h2>{price(p)}</h2>
+    <h2>{t('What is included')}</h2><p>{p.about || t('Contact the provider for details.')}</p>
+    <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call Provider')}</a><button onClick={() => go('request', { post: p, pickup, drop })}>{t('Request Service')}</button></div>
+  </section>;
+}
+
+function RequestForm({ t, back, go, toast, post, village, pickup, drop }) {
+  const [day, setDay] = useState(DAYS[0]);
+  const [slot, setSlot] = useState(SLOTS[0]);
   const [busy, setBusy] = useState(false);
-  const taxi = post.category === 'Bike Taxi';
-  const submit = async (e) => {
+  const submit = async e => {
     e.preventDefault();
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    const when = day + ' · ' + slot;
     setBusy(true);
     try {
-      await api.sendRequest({ postId: post.id, ...Object.fromEntries(new FormData(e.target)) });
-      toast('Request sent');
-      go('requests');
+      const result = await api.sendRequest({ postId: post.id, customerName: fields.name, customerPhone: fields.phone,
+        pickup: fields.pickup || fields.landmark, dropPlace: fields.drop || '', whenNeeded: when,
+        details: fields.notes || '' });
+      go('confirm', { id: result.id, title: post.title, when });
     } catch (err) { toast(err.message); setBusy(false); }
   };
-  return (
+  return <section className="stack"><ScreenTitle title="Request Service" back={back} t={t} />
+    <div className="selected-service"><img src={art(post.category)} alt="" /><div><h2>{post.title}</h2><p>{post.providerName} · {price(post)}</p></div></div>
     <form onSubmit={submit}>
-      <h1>{post.title}</h1>
-      <Field label={t('Your name')}><input name="customerName" required maxLength="40" /></Field>
-      <Field label={t('Mobile number')}><input name="customerPhone" required type="tel" pattern="[6-9][0-9]{9}" /></Field>
-      {taxi && <>
-        <Field label={t('Pickup place')}><input name="pickup" required maxLength="100" /></Field>
-        <Field label={t('Drop place')}><input name="dropPlace" required maxLength="100" /></Field>
-      </>}
-      <Field label={t('When?')}><input name="whenNeeded" maxLength="60" /></Field>
-      <Field label={t('Details')}><textarea name="details" maxLength="300" /></Field>
-      <button disabled={busy}>{t('Send request')}</button>
-      <button type="button" className="light" onClick={() => go('search')}>{t('Back')}</button>
+      <label>{t('Your name')}<input name="name" required maxLength="40" /></label>
+      <label>{t('Mobile number')}<input name="phone" type="tel" required pattern="[6-9][0-9]{9}" /></label>
+      {post.category === 'Bike Taxi' && <><label>{t('Pickup place')}<input name="pickup" required defaultValue={pickup} maxLength="100" /></label><label>{t('Drop place')}<input name="drop" required defaultValue={drop} maxLength="100" /></label></>}
+      <label>{t('Landmark')}<input name="landmark" defaultValue={village + ' — Near Main Road'} maxLength="100" /></label>
+      <h2>{t('When do you need it?')}</h2><div className="chips">{DAYS.map(d => <button type="button" key={d} className={day === d ? 'selected' : 'light'} onClick={() => setDay(d)}>{t(d)}</button>)}</div>
+      <h2>{t('Time slot')}</h2><div className="chips">{SLOTS.map(s => <button type="button" key={s} className={slot === s ? 'selected' : 'light'} onClick={() => setSlot(s)}>{t(s)}</button>)}</div>
+      <label>{t('Details')}<textarea name="notes" maxLength="300" placeholder={t('Add notes for the provider')} /></label>
+      <button disabled={busy}>{t('Send Service Request')}</button>
     </form>
-  );
+  </section>;
 }
 
-function Provide({ t, toast }) {
-  const [tab, setTab] = useState('post');
+function RequestList({ t, toast }) {
+  const [filter, setFilter] = useState('All');
+  const [data, error, retry] = useData(() => api.sentRequests(), []);
+  const rows = (data || []).filter(r => filter === 'All' || (filter === 'Pending' ? r.status === 'PENDING' : r.status === 'ACCEPTED'));
+  const cancel = async id => {
+    try { await api.setStatus(id, 'CANCELLED'); retry(); } catch (err) { toast(err.message); }
+  };
+  return <section className="stack"><h1>{t('My Requests')}</h1>
+    <div className="chips">{['All', 'Pending', 'Confirmed'].map(f => <button key={f} className={filter === f ? 'selected' : 'light'} onClick={() => setFilter(f)}>{t(f)}</button>)}</div>
+    <DataState data={data} error={error} retry={retry} t={t} />
+    {data?.length > 0 && !rows.length && <p className="notice">{t('No requests match this filter.')}</p>}
+    {rows.map(r => <article key={r.id} className="stack"><div className="section-heading"><small>#{r.id.slice(0, 8)}</small><span className="pill">{t(r.status)}</span></div>
+      <h2>{r.serviceTitle}</h2><p>{r.providerName}</p><p>{r.whenNeeded}</p>
+      <div className="row"><a className="btn light" href={call(r.providerPhone)}>{t('Call')}</a>
+      {['PENDING', 'ACCEPTED'].includes(r.status) && <button className="light" onClick={() => cancel(r.id)}>{t('Cancel request')}</button>}</div>
+    </article>)}
+  </section>;
+}
+
+function Provide({ t, toast, village }) {
+  const [tab, setTab] = useState('Post service');
   const [editing, setEditing] = useState(null);
-  const done = () => { setEditing(null); setTab('mine'); };
-  return (
-    <>
-      <div className="row">
-        {[['post', 'Post service'], ['mine', 'My posts'], ['in', 'Incoming']].map(([id, label]) => (
-          <button key={id} className={tab === id ? '' : 'light'} onClick={() => { setEditing(null); setTab(id); }}>{t(label)}</button>
-        ))}
-      </div>
-      {tab === 'post' && <PostForm key={editing?.id || 'new'} t={t} toast={toast} post={editing} done={done} />}
-      {tab === 'mine' && <MyPosts t={t} toast={toast} edit={(s) => { setEditing(s); setTab('post'); }} />}
-      {tab === 'in' && <Requests t={t} toast={toast} kind="incoming" />}
-    </>
-  );
+  const done = () => { setEditing(null); setTab('My posts'); };
+  const select = next => { setEditing(null); setTab(next); };
+  return <section className="stack"><h1>{t('Provide')}</h1><p>{t('Post your service so customers can call you')}</p>
+    <div className="chips">{['Post service', 'My posts', 'Incoming'].map(x => <button key={x} className={tab === x ? 'selected' : 'light'} onClick={() => select(x)}>{t(x === 'Incoming' ? 'Requests' : x)}</button>)}</div>
+    {tab === 'Post service' && <PostForm key={editing?.id || 'new'} t={t} toast={toast} village={village} post={editing} done={done} />}
+    {tab === 'My posts' && <MyPosts t={t} toast={toast} edit={p => { setEditing(p); setTab('Post service'); }} />}
+    {tab === 'Incoming' && <Incoming t={t} toast={toast} />}
+  </section>;
 }
 
-const toInput = ({ id, distanceKm, ...rest }) => rest;
-
-function PostForm({ t, toast, post, done }) {
-  const [pos, setPos] = useState({ lat: post?.lat, lng: post?.lng });
+function PostForm({ t, toast, village, post, done }) {
   const [busy, setBusy] = useState(false);
-  const locate = async () => {
-    const found = await getPosition();
-    if (found.lat == null) return toast('Location not available');
-    setPos(found);
-  };
-  const submit = async (e) => {
+  const submit = async e => {
     e.preventDefault();
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    const body = { ...fields, price: Number(fields.price), lat: post?.lat, lng: post?.lng, available: post?.available ?? true };
     setBusy(true);
-    const body = { ...Object.fromEntries(new FormData(e.target)), ...pos, available: post?.available ?? true };
-    try {
-      await (post ? api.updatePost(post.id, body) : api.createPost(body));
-      toast('Saved');
-      done();
-    } catch (err) { toast(err.message); setBusy(false); }
+    try { await (post ? api.updatePost(post.id, body) : api.createPost(body)); toast('Saved'); done(); }
+    catch (err) { toast(err.message); setBusy(false); }
   };
-  const input = (name, label, props) => (
-    <Field label={t(label)}><input name={name} defaultValue={post?.[name] ?? ''} {...props} /></Field>
-  );
-  return (
-    <form onSubmit={submit}>
-      <Field label={t('Service type')}>
-        <select name="category" defaultValue={post?.category}>
-          {Object.keys(CATS).map((c) => <option key={c} value={c}>{t(c)}</option>)}
-        </select>
-      </Field>
-      {input('title', 'Service title', { required: true, maxLength: 60 })}
-      {input('providerName', 'Your name', { required: true, maxLength: 40 })}
-      {input('phone', 'Mobile number', { required: true, type: 'tel', pattern: '[6-9][0-9]{9}' })}
-      {input('village', 'Village', { required: true, maxLength: 60 })}
-      {input('price', 'Price (₹)', { required: true, type: 'number', min: 1, step: '0.01' })}
-      <Field label={t('Per')}>
-        <select name="unit" defaultValue={post?.unit}>
-          {['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map((u) => <option key={u}>{u}</option>)}
-        </select>
-      </Field>
-      {input('about', 'About your service', { maxLength: 200 })}
-      <button type="button" className="light" onClick={locate}>
-        {t(pos.lat != null ? 'Location added' : 'Use my location')}
-      </button>
-      <button disabled={busy}>{t('Publish')}</button>
-    </form>
-  );
+  const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={post?.[name] ?? ''} {...props} /></label>;
+  return <form onSubmit={submit}>
+    <label>{t('Service type')}<select name="category" defaultValue={post?.category || CATEGORIES[0]}>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label>
+    {input('title', 'Service title', { required: true, maxLength: 60 })}
+    {input('providerName', 'Your name', { required: true, maxLength: 40 })}
+    {input('phone', 'Mobile number', { type: 'tel', required: true, pattern: '[6-9][0-9]{9}' })}
+    <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || village} /></label>
+    <div className="row">{input('price', 'Price (₹)', { type: 'number', required: true, min: 1, step: '0.01' })}
+      <label>{t('Per')}<select name="unit" defaultValue={post?.unit || 'hr'}>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select></label></div>
+    {input('about', 'About your service', { maxLength: 200 })}
+    <button disabled={busy}>{t(post ? 'Save changes' : 'Publish service')}</button>
+  </form>;
 }
 
 function MyPosts({ t, toast, edit }) {
-  const [items, reload] = useList(api.myPosts, toast);
-  const run = (action) => action.then(reload).catch((e) => toast(e.message));
-  return (
-    <>
-      <State t={t} items={items} />
-      {items?.map((s) => (
-        <article key={s.id}>
-          <h2>{s.title}</h2>
-          <p>₹{s.price} / {s.unit} • {s.village}</p>
-          <button className={s.available ? '' : 'light'}
-            onClick={() => run(api.updatePost(s.id, { ...toInput(s), available: !s.available }))}>
-            {t(s.available ? 'Available' : 'Not available')}
-          </button>
-          <div className="row">
-            <button className="light" onClick={() => edit(s)}>{t('Edit')}</button>
-            <button className="light" onClick={() => run(api.deletePost(s.id))}>{t('Delete')}</button>
-          </div>
-        </article>
-      ))}
-    </>
-  );
+  const [data, error, retry] = useData(() => api.myPosts(), []);
+  const update = async (p, remove) => {
+    try {
+      if (remove) await api.deletePost(p.id);
+      else await api.updatePost(p.id, { category: p.category, title: p.title, providerName: p.providerName, phone: p.phone,
+        village: p.village, lat: p.lat, lng: p.lng, price: p.price, unit: p.unit, about: p.about, available: !p.available });
+      retry();
+    } catch (err) { toast(err.message); }
+  };
+  return <div className="stack"><DataState data={data} error={error} retry={retry} t={t} />
+    {data?.map(p => <article key={p.id} className="stack"><h2>{p.title}</h2><p>{price(p)} · {p.village}</p>
+      <button className={p.available ? 'selected' : 'light'} onClick={() => update(p, false)}>{t(p.available ? 'Available Today' : 'Not available')}</button>
+      <div className="row"><button className="light" onClick={() => edit(p)}>{t('Edit')}</button><button className="light" onClick={() => { if (window.confirm(t('Remove this post?'))) update(p, true); }}>{t('Remove post')}</button></div>
+    </article>)}
+  </div>;
 }
 
-function Requests({ t, toast, kind }) {
-  const incoming = kind === 'incoming';
-  const [items, reload] = useList(incoming ? api.incomingRequests : api.sentRequests, toast);
-  useEffect(() => { const id = setInterval(reload, 30000); return () => clearInterval(id); }, [reload]);
-  const set = (id, status) => api.setStatus(id, status).then(reload).catch((e) => toast(e.message));
-  return (
-    <>
-      <State t={t} items={items} />
-      {items?.map((r) => (
-        <article key={r.id}>
-          <small>{t(r.status)}</small>
-          <h2>{r.serviceTitle}</h2>
-          <p>{incoming ? r.customerName : r.providerName}</p>
-          {r.pickup && <p>{r.pickup} → {r.dropPlace}</p>}
-          <p>{r.whenNeeded} {r.details}</p>
-          <div className="row">
-            <a className="btn light" href={tel(incoming ? r.customerPhone : r.providerPhone)}>{t('Call')}</a>
-            {incoming && r.status === 'PENDING' && <>
-              <button onClick={() => set(r.id, 'ACCEPTED')}>{t('Accept')}</button>
-              <button className="light" onClick={() => set(r.id, 'DECLINED')}>{t('Decline')}</button>
-            </>}
-            {!incoming && ['PENDING', 'ACCEPTED'].includes(r.status) && (
-              <button className="light" onClick={() => set(r.id, 'CANCELLED')}>{t('Cancel')}</button>
-            )}
-          </div>
-        </article>
-      ))}
-    </>
-  );
+function Incoming({ t, toast }) {
+  const [data, error, retry] = useData(() => api.incomingRequests(), []);
+  const accept = async id => { try { await api.setStatus(id, 'ACCEPTED'); retry(); } catch (err) { toast(err.message); } };
+  return <div className="stack"><div className="choices"><div className="metric"><b>{data?.filter(r => r.status === 'PENDING').length || 0}</b><span>{t('New requests')}</span></div>
+    <div className="metric"><b>{data?.filter(r => r.status === 'ACCEPTED').length || 0}</b><span>{t('Active requests')}</span></div></div>
+    <h2>{t('Incoming Requests')}</h2><DataState data={data} error={error} retry={retry} t={t} />
+    {data?.map(r => <article key={r.id} className="stack"><small>#{r.id.slice(0, 8)} · {t(r.status)}</small><h2>{r.customerName}</h2>
+      <p>{r.serviceTitle} · {r.whenNeeded}</p><p>{r.details}</p>
+      <div className="row"><a className="btn light" href={call(r.customerPhone)}>{t('Call')}</a>
+        {r.status === 'PENDING' && <button onClick={() => accept(r.id)}>{t('Accept')}</button>}
+        {r.status === 'ACCEPTED' && <span className="pill">{t('Confirmed')}</span>}</div>
+    </article>)}
+  </div>;
 }
 
-function Settings({ t, toast, toggleLang }) {
+function Taxi({ t, go, back }) {
+  const [pickup, setPickup] = useState('');
+  const [drop, setDrop] = useState('');
+  const [data, error, retry] = useData(() => api.search({ category: 'Bike Taxi' }), []);
+  return <section className="stack"><ScreenTitle title="Bike Taxi" back={back} t={t} />
+    <label>{t('Pickup place')}<input value={pickup} onChange={e => setPickup(e.target.value)} /></label>
+    <label>{t('Drop place')}<input value={drop} onChange={e => setDrop(e.target.value)} /></label>
+    <p>{t('Agree the fare with the rider before you travel.')}</p>
+    <DataState data={data} error={error} retry={retry} t={t} />
+    {data?.map(p => <article key={p.id} className="stack"><div className="selected-service"><img src={art('Bike Taxi')} alt="" /><div><h2>{p.providerName}</h2><p>{p.village} · {price(p)}</p></div></div>
+      <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call')}</a><button disabled={!pickup.trim() || !drop.trim()} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request')}</button></div>
+    </article>)}
+  </section>;
+}
+
+function Recovery({ t, toast }) {
   const [code, setCode] = useState('');
-  const restore = () => api.recover(code).then(() => toast('Saved')).catch((e) => toast(e.message));
-  return (
-    <>
-      <h1>{t('Settings')}</h1>
-      <button className="light" onClick={toggleLang}>{t('Language')}: English / தமிழ்</button>
-      <p>{t('Recovery code')}: <b>{localStorage.getItem('vs-recovery') || '—'}</b></p>
-      <input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Recovery code')} />
-      <button onClick={restore} disabled={!code}>{t('Restore')}</button>
-    </>
-  );
+  const restore = async () => { try { await api.recover(code); toast('Saved'); setCode(''); } catch (err) { toast(err.message); } };
+  return <div className="stack"><input value={code} onChange={e => setCode(e.target.value)} placeholder={t('Recovery code')} />
+    <button className="light" onClick={restore} disabled={!code.trim()}>{t('Restore')}</button></div>;
 }
