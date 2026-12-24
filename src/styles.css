@@ -82,7 +82,11 @@ button:disabled { opacity: .55; cursor: default; }
 input, select, textarea { border: 1px solid #b9ae9c; background: white; color: #233b2b; }
 textarea { resize: vertical; min-height: 90px; }
 label { display: grid; gap: 5px; font-size: 14px; font-weight: 650; }
-.field-hint { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.4; }
+input::placeholder, textarea::placeholder { color: #68776a; opacity: 1; }
+input:focus::placeholder, textarea:focus::placeholder { color: transparent; opacity: 0; }
+select:required:invalid { color: #68776a; }
+select:required:invalid:focus { color: transparent; }
+select option { color: #233b2b; }
 form, article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
 form, article { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 15px; }
 article > img {
