@@ -15,7 +15,7 @@ export default function MobileLogin({ t, onClose, onSuccess }) {
     event.preventDefault();
     const value = phone.replace(/[\s()-]/g, '');
     const number = value.startsWith('+') ? value : value.length === 10 ? '+91' + value : '';
-    if (!/^\\+[1-9]\d{7,14}$/.test(number)) { setError(t('Enter a valid mobile number.')); return; }
+    if (!/^\+[1-9]\d{7,14}$/.test(number)) { setError(t('Enter a valid mobile number.')); return; }
     setBusy(true); setError('');
     try {
       const auth = getFirebaseAuth();
