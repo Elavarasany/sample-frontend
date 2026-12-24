@@ -146,6 +146,29 @@ nav button {
   align-content: center;
 }
 nav svg { width: 23px; height: 23px; }
+
+/* Category cards use the supplied artwork at its original proportions. */
+.grid { gap: 14px; }
+.tile {
+  background: #fff;
+  color: #142638;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 4px 9px #51452d26, 0 1px 3px #51452d16;
+  padding: 6px 7px 13px;
+  gap: 5px;
+  font-weight: 700;
+  font-size: clamp(13px, 3.5vw, 18px);
+  align-content: center;
+}
+.tile img { aspect-ratio: 240 / 156; object-fit: contain; background: #fff; }
+@media (max-width: 480px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+@media (min-width: 600px) {
+  .grid { gap: 18px; }
+  .tile { padding: 8px 9px 15px; }
+}
 nav button.on { background: #e7f0df; color: var(--green); }
 .toast {
   position: fixed;

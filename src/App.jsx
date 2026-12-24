@@ -18,7 +18,7 @@ const ICONS = {
 function NavIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>;
 }
-const art = category => '/art/' + (ART[CATEGORIES.indexOf(category)] || 'tractor') + '.svg';
+const art = category => '/art/' + (ART[CATEGORIES.indexOf(category)] || 'tractor') + '.png';
 const price = p => '₹' + p.price + ' / ' + p.unit;
 const call = phone => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
 
