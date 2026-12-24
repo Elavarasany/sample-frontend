@@ -174,7 +174,7 @@ export default function App() {
       <button className="link" onClick={() => go('home')}>{t('Skip')}</button>
     </section>}
     {screen.name === 'village' && <VillageScreen {...shared} back={back} choose={value => { chooseVillage(value); go('home'); }} />}
-    {nav && <header><div className="brand"><span className="brand-mark">VS</span><b>Village Seva</b></div><div className="header-actions">
+    {nav && <header><div className="brand"><img className="brand-mark" src="/village-seva-logo.png" alt="" /><b>Village Seva</b></div><div className="header-actions">
       <button className="light header-action" onClick={() => go('village')}><LocationPin /> <span>{village}</span> ▾</button>
       <button className="light bell-action" aria-label={t('Notifications') + (unread ? ' · ' + unread : '')} onClick={() => { markNotificationsRead(); go('notifications'); }}><NavIcon name="bell" />{unread > 0 && <span className="bell-badge">{unread > 99 ? '99+' : unread}</span>}</button>
       <button className="light language-action" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{lang === 'en' ? 'தமிழ்' : 'English'}</button>

@@ -40,16 +40,13 @@ header {
 .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .brand b { font-size: clamp(19px, 4.8vw, 24px); letter-spacing: -.04em; }
 .brand-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 36px;
   height: 36px;
   flex: 0 0 36px;
-  border-radius: 11px;
+  border-radius: 9px;
   background: var(--green);
-  color: white;
-  font-size: 13px;
-  font-weight: 750;
+  object-fit: cover;
 }
 header button { width: auto; flex: 0 0 auto; background: #edf3e6; color: var(--green); border: 1px solid var(--line); }
 h1, h2, p { margin: 0; overflow-wrap: anywhere; }
@@ -287,7 +284,6 @@ nav button > span { font-size: 23px; line-height: 1; }
 nav svg { width: 23px; height: 23px; }
 @media (max-width: 440px) {
   header { gap: 6px; flex-wrap: wrap; }
-  .brand-mark { display: none; }
   .brand b { font-size: 18px; white-space: nowrap; }
   .header-actions { margin-left: auto; }
 }
