@@ -391,6 +391,7 @@ function Details({ t, back, go, post: p, pickup, drop }) {
 }
 
 function RequestForm({ t, back, go, toast, post, village, pickup, drop, profile }) {
+  const verifiedPhone = String(profile.phone || localStorage.getItem('vs-phone') || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
   const [timing, setTiming] = useState('now');
   const [scheduled, setScheduled] = useState('');
   const [busy, setBusy] = useState(false);
@@ -414,7 +415,7 @@ function RequestForm({ t, back, go, toast, post, village, pickup, drop, profile 
     <div className="selected-service"><ServiceImage post={post} /><div><h2>{post.title}</h2><p>{post.providerName} · {price(post)}</p></div></div>
     <form onSubmit={submit}>
       <label>{t('Your name')}<input name="name" required maxLength="40" defaultValue={profile.name} placeholder={exampleText(t, 'Muthu Kumar')} /></label>
-      <label>{t('Mobile number')}<input name="phone" type="tel" inputMode="numeric" maxLength={10} onInput={digitsOnly} required pattern="[6-9][0-9]{9}" defaultValue={profile.phone} placeholder={exampleText(t, '9876543210')} /></label>
+      <label>{t('Mobile number')}<input name="phone" type="tel" inputMode="numeric" maxLength={10} required pattern="[6-9][0-9]{9}" value={verifiedPhone} readOnly /></label>
       {post.category === 'Bike Taxi' && <><label>{t('Pickup place')}<input name="pickup" required defaultValue={pickup} maxLength="100" placeholder={exampleText(t, 'Village bus stop')} /></label><label>{t('Drop place')}<input name="drop" required defaultValue={drop} maxLength="100" placeholder={exampleText(t, 'Government hospital')} /></label></>}
       <label>{t('Landmark')}<input name="landmark" maxLength="100" defaultValue={profile.landmark} placeholder={exampleText(t, 'Near the village bus stop')} /></label>
       <h2>{t('When do you need it?')}</h2><div className="chips">
@@ -483,6 +484,7 @@ function Notifications({ t, items, go }) {
 }
 
 function PostForm({ t, toast, village, post, done, available, setSaving, profile }) {
+  const verifiedPhone = String(profile.phone || localStorage.getItem('vs-phone') || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState(post?.category || '');
   const [unit, setUnit] = useState(post?.unit || '');
@@ -540,13 +542,13 @@ function PostForm({ t, toast, village, post, done, available, setSaving, profile
     catch (err) { toast(err.message); setBusy(false); setSaving(false); }
   };
   const examples = { title: '45 HP Tractor with Cultivator', providerName: 'Ramesh Kumar', phone: '9876543210', price: '650', about: 'Tractor with cultivator for paddy fields.' };
-  const defaults = { providerName: profile.name, phone: profile.phone };
-  const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={post?.[name] ?? defaults[name] ?? ''} placeholder={exampleText(t, examples[name])} {...props} /></label>;
+  const defaults = { providerName: profile.name, phone: verifiedPhone };
+  const input = (name, label, props = {}) => <label>{t(label)}<input name={name} defaultValue={name === 'phone' ? verifiedPhone : post?.[name] ?? defaults[name] ?? ''} placeholder={exampleText(t, examples[name])} {...props} /></label>;
   return <form onSubmit={submit}>
     <label>{t('Service type')}<select name="category" required value={category} onChange={changeCategory}><option value="" disabled>{exampleText(t, 'Tractor Rental')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label>
     {input('title', 'Service title', { required: true, maxLength: 60 })}
     {input('providerName', 'Your name', { required: true, maxLength: 40 })}
-    {input('phone', 'Mobile number', { type: 'tel', inputMode: 'numeric', maxLength: 10, onInput: digitsOnly, required: true, pattern: '[6-9][0-9]{9}' })}
+    {input('phone', 'Mobile number', { type: 'tel', inputMode: 'numeric', maxLength: 10, required: true, pattern: '[6-9][0-9]{9}', readOnly: true })}
     <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || profile.village || ''} placeholder={exampleText(t, village)} /></label>
     <div className="location-controls"><button type="button" className="light location-change" disabled={locating} onClick={captureLocation}>
       <LocationPin />{t(locating ? 'Getting location…' : position ? 'Update service location' : 'Add service location')}</button>
