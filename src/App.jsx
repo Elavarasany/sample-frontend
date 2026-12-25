@@ -19,7 +19,7 @@ const ICONS = {
   search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></>,
   requests: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>,
   provide: <><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></>,
-  settings: <><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.1 1.9-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-2.2l-.4-1.4a7.8 7.8 0 0 1-1.7 0l-.8 1.2-1.9-1.1.5-1.4a7.8 7.8 0 0 1-.9-1.5l-1.5-.2v-2.2l1.4-.4a7.8 7.8 0 0 1 0-1.7L7.6 8.7l1.1-1.9 1.4.5a7.8 7.8 0 0 1 1.5-.9l.2-1.5H14l.4 1.4a7.8 7.8 0 0 1 1.7 0l.8-1.2 1.9 1.1-.5 1.4a7.8 7.8 0 0 1 .9 1.5l1.5.2v2.2l-1.4.4a7.8 7.8 0 0 1 .1 1.6Z"/></>,
+  settings: <><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l1.55-1.2-1.5-2.6-1.85.7a7.8 7.8 0 0 0-2.6-1.5L14.7 4h-3.4l-.3 1.9a7.8 7.8 0 0 0-2.6 1.5l-1.85-.7-1.5 2.6L6.6 10.5a7.7 7.7 0 0 0 0 3l-1.55 1.2 1.5 2.6 1.85-.7a7.8 7.8 0 0 0 2.6 1.5l.3 1.9h3.4l.3-1.9a7.8 7.8 0 0 0 2.6-1.5l1.85.7 1.5-2.6-1.55-1.2Z"/></>,
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 10h18c0-2-3-3-3-10Z"/><path d="M10 21h4"/></>,
   filters: <><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="currentColor"/><circle cx="15" cy="17" r="2.5" fill="currentColor"/></>,
   sort: <><path d="M7 4v16m-3-3 3 3 3-3M13 6h8M13 11h6M13 16h4"/></>,
@@ -330,7 +330,7 @@ export default function App() {
         <section className="settings-ref-section"><h2>{t('Location & preferences')}</h2><div className="settings-ref-list">
           <button onClick={() => go('village')}><LocationPin /><span><b>{t('Change Village')}</b><small>{village}</small></span><i>›</i></button>
           <button onClick={() => setProfileEditorOpen(true)}><span className="settings-ref-symbol">signpost</span><span><b>{t('Landmark')}</b><small>{profile.landmark || t('Not set')}</small></span><i>›</i></button>
-          <button onClick={() => setShowLanguagePicker(true)}><span className="settings-ref-symbol">language</span><span><b>{t('Language')}</b><small>{lang === 'ta' ? 'தமிழ் (Tamil)' : 'English'}</small></span><i>›</i></button>
+          <div className="settings-ref-language-row"><span className="settings-ref-symbol">language</span><span className="settings-ref-language-copy"><b>{t('Language')}</b><small>{lang === 'ta' ? 'தமிழ் (Tamil)' : 'English'}</small></span><div className="settings-ref-language-toggle" role="group" aria-label={t('Language')}><button type="button" className={lang === 'en' ? 'active' : ''} aria-pressed={lang === 'en'} onClick={() => language('en')}>EN</button><button type="button" className={lang === 'ta' ? 'active' : ''} aria-pressed={lang === 'ta'} onClick={() => language('ta')}>தமிழ்</button></div></div>
         </div></section>
         <section className="settings-ref-section"><h2>{t('Account')}</h2><div className="settings-ref-list settings-ref-account">
           <button onClick={() => setShowClearProfileConfirm(true)}><span className="settings-ref-symbol">delete_outline</span><span><b>{t('Clear profile')}</b><small>{t('Remove saved name and landmark from this device')}</small></span></button>
