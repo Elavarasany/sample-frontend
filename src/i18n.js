@@ -1,4 +1,6 @@
 const ta = {
+  'Village Seva': 'கிராம சேவை', 'Login with mobile': 'கைபேசி எண் மூலம் உள்நுழைக', 'Skip for now': 'இப்போது தவிர்க்கவும்',
+
   'My profile': 'என் சுயவிவரம்', 'Save profile': 'சுயவிவரத்தைச் சேமி', 'Clear profile': 'சுயவிவரத்தை அழி',
   'Save details on this device to fill future requests and service posts.': 'அடுத்த கோரிக்கைகள் மற்றும் சேவைப் பதிவுகளுக்கு இந்தச் சாதனத்தில் விவரங்களைச் சேமிக்கவும்.',
   'Profile saved': 'சுயவிவரம் சேமிக்கப்பட்டது', 'Profile cleared': 'சுயவிவரம் அழிக்கப்பட்டது',
