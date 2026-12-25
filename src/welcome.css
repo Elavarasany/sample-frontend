@@ -61,3 +61,33 @@ main.welcome-shell { display: block; max-width: 448px; padding: 0; background: #
   .welcome-screen *, .welcome-screen *::before, .welcome-screen *::after { animation: none !important; transition: none !important; }
   .welcome-motion { display: none; }
 }
+
+
+/* Appwrite phone OTP test screen — isolated from the existing backend login. */
+main.otp-test-shell {
+  display: block;
+  min-height: 100dvh;
+  max-width: 448px;
+  padding: max(18px, env(safe-area-inset-top, 0px)) 18px max(24px, env(safe-area-inset-bottom, 0px));
+  background: #f9faf6;
+}
+.otp-test { min-height: calc(100dvh - 42px); align-content: start; gap: 18px; }
+.otp-back { width: fit-content; padding-inline: 16px; }
+.otp-heading { display: grid; justify-items: start; gap: 7px; padding: 22px 0 8px; }
+.otp-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #1b4935; color: white; font-weight: 800; letter-spacing: -.04em; }
+.otp-eyebrow { color: #557362; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.otp-heading h1 { color: #183d2b; font-size: 30px; }
+.otp-heading > p:last-child { max-width: 330px; }
+.otp-form { display: grid; gap: 10px; padding: 16px; border: 1px solid #e3dac8; border-radius: 16px; background: #fffdf8; }
+.otp-form label { font-size: 14px; font-weight: 700; }
+.otp-form small { font-size: 12px; font-weight: 400; }
+.otp-result { display: grid; gap: 12px; padding: 18px; border: 1px solid #d8e5d8; border-radius: 16px; background: #fffdf8; }
+.otp-success { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #e5f2e4; color: #1b4935; font-size: 25px; font-weight: 800; }
+.otp-result dl { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 0; overflow-wrap: anywhere; }
+.otp-result dt { color: #607267; font-size: 12px; font-weight: 700; }
+.otp-result dd { margin: 0 0 8px; font-size: 14px; }
+.otp-notice, .otp-error { padding: 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
+.otp-notice { background: #eaf3e7; color: #1b4935; }
+.otp-error { background: #fff0ed; color: #9b2f20; }
+.otp-disclaimer { margin-top: auto; padding-top: 12px; border-top: 1px solid #e3dac8; font-size: 12px; line-height: 1.5; }
+.welcome-screen .welcome-otp-test { min-height: 34px; padding: 6px 16px; border: 1px solid #c7d2c9; border-radius: 999px; background: #fffefbe8; color: #1b4935; font-size: 13px; font-weight: 650; }
