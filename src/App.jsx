@@ -197,6 +197,7 @@ export default function App() {
   const [location, setLocation] = useState(null);
   const [radiusKm, setRadiusKm] = useState(10);
   const [screen, setScreen] = useState({ name: 'welcome' });
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [message, setMessage] = useState('');
   const notify = useCallback(text => setMessage(text), []);
   const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name), notify, accountPhone);
@@ -208,6 +209,34 @@ export default function App() {
     document.documentElement.lang = nextLang;
   }, [accountPhone]);
   const t = translator(lang);
+  useEffect(() => {
+    const savedToken = localStorage.getItem('vs-token');
+    const savedPhone = localStorage.getItem('vs-phone');
+    if (!savedToken || !savedPhone) return;
+    let active = true;
+    api.getProfile().then(remote => {
+      if (!active) return;
+      if (remote.phone !== savedPhone) throw Object.assign(new Error('Saved account does not match'), { status: 401 });
+      setAccountPhone(savedPhone);
+      setProfile({ ...emptyProfile, ...remote, phone: savedPhone });
+      setScreen({ name: 'home' });
+      history.replaceState({ villageSeva: { name: 'home' } }, '');
+      window.scrollTo(0, 0);
+    }).catch(error => {
+      if (!active) return;
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem('vs-token');
+        localStorage.removeItem('vs-phone');
+        setAccountPhone('guest');
+        setProfile({ ...emptyProfile });
+        setScreen({ name: 'welcome' });
+        history.replaceState({ villageSeva: { name: 'welcome' } }, '');
+      } else {
+        setMessage('Could not verify your saved login. Check your connection and reopen the app.');
+      }
+    });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     history.replaceState({ villageSeva: { name: 'welcome' } }, '');
     const pop = e => { setScreen(e.state?.villageSeva || { name: 'home' }); window.scrollTo(0, 0); };
@@ -294,10 +323,27 @@ export default function App() {
       <ProfileSettings t={t} profile={profile} save={saveProfile} />
       <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
       <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
-      {localStorage.getItem('vs-phone') && <button className="light" onClick={() => { localStorage.removeItem('vs-token'); localStorage.removeItem('vs-phone'); setAccountPhone('guest'); setProfile({ ...emptyProfile }); go('home'); }}>{t('Log out')}</button>}
+      {localStorage.getItem('vs-phone') && <button className="light" onClick={() => setShowLogoutConfirm(true)}>{t('Log out')}</button>}
       {!localStorage.getItem('vs-phone') && <button onClick={() => go('login')}>{t('Login / Switch account')}</button>}
       
     </section>}
+    {showLogoutConfirm && <div className="logout-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowLogoutConfirm(false); }}>
+      <section className="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+        <h2 id="logout-title">{t('Log out?')}</h2>
+        <p>{t('Are you sure you want to log out of Village Seva?')}</p>
+        <div className="logout-modal-actions">
+          <button className="light" onClick={() => setShowLogoutConfirm(false)}>{t('Cancel')}</button>
+          <button onClick={() => {
+            localStorage.removeItem('vs-token');
+            localStorage.removeItem('vs-phone');
+            setAccountPhone('guest');
+            setProfile({ ...emptyProfile });
+            setShowLogoutConfirm(false);
+            go('home');
+          }}>{t('Yes, log out')}</button>
+        </div>
+      </section>
+    </div>}
     {nav && <nav aria-label="Main navigation">{NAV.map(([id, label]) => <button key={id} className={screen.name === id ? 'on' : ''} aria-current={screen.name === id ? 'page' : undefined} onClick={() => go(id)}><NavIcon name={id} />{t(label)}</button>)}</nav>}
     {message && <div className="toast" role="status">{t(message)}</div>}
   </main>;
