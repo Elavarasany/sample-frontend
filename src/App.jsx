@@ -3,6 +3,7 @@ import { api, getPosition } from './api.js';
 import { translator } from './i18n.js';
 import { mergeNotifications, readNotifications, saveNotifications } from './notifications.js';
 import Welcome from './Welcome.jsx';
+import PhoneOtpTest from './PhoneOtpTest.jsx';
 
 const CATEGORIES = ['Coolie / Labour', 'Tractor Rental', 'Goods Vehicle', 'Spray Machine', 'Harvester', 'JCB', 'Mason', 'Electrician', 'Plumber', 'Carpenter', 'Mechanic', 'Bike Taxi'];
 const ART = ['coolie', 'tractor', 'goods', 'spray', 'harvester', 'jcb', 'mason', 'electrician', 'plumber', 'carpenter', 'mechanic', 'bike'];
@@ -193,6 +194,14 @@ export default function App() {
     return () => window.removeEventListener('popstate', pop);
   }, []);
   const go = (name, extra = {}) => {
+    const protectedScreens = ['provide', 'requests', 'request'];
+    if (protectedScreens.includes(name) && !localStorage.getItem('vs-phone')) {
+      const next = { name, ...extra };
+      history.pushState({ villageSeva: { name: 'login', returnTo: next } }, '');
+      setScreen({ name: 'login', returnTo: next });
+      window.scrollTo(0, 0);
+      return;
+    }
     const next = { name, ...extra };
     history.pushState({ villageSeva: next }, '');
     setScreen(next);
@@ -234,6 +243,14 @@ export default function App() {
   const unread = notifications.filter(item => !item.read).length;
   return <main className={screen.name === 'welcome' ? 'welcome-shell' : nav ? 'with-nav' : ''}>
     {screen.name === 'welcome' && <Welcome {...{ t, lang }} language={language} skip={() => go('home')} onLogin={() => { const phone = localStorage.getItem('vs-phone') || ''; const next = { ...profile, phone }; localStorage.setItem('vs-profile', JSON.stringify(next)); setProfile(next); go('home'); }} />}
+    {screen.name === 'login' && <PhoneOtpTest t={t} onBack={back} onLogin={() => {
+      const phone = localStorage.getItem('vs-phone') || '';
+      const nextProfile = { ...profile, phone };
+      localStorage.setItem('vs-profile', JSON.stringify(nextProfile));
+      setProfile(nextProfile);
+      const target = screen.returnTo || { name: 'home' };
+      go(target.name, target);
+    }} />}
     {screen.name === 'village' && <VillageScreen {...shared} back={back} choose={value => { chooseVillage(value); go('home'); }} />}
     {nav && <header><div className="brand"><img className="brand-mark" src="/village-seva-logo.png" alt="" /><b>Village Seva</b></div><div className="header-actions">
       <button className="light header-action" onClick={() => go('village')}><LocationPin /> <span>{village}</span> ▾</button>
