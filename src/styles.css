@@ -1249,3 +1249,24 @@ nav { background: #fff; }
   .settings-screen .settings-ref-language-row { gap: 8px; padding-right: 10px; padding-left: 10px; }
   .settings-screen .settings-ref-language-toggle button { min-width: 34px; padding-right: 7px; padding-left: 7px; }
 }
+
+
+/* Use the Material Symbols gear for a cleaner, recognizable Settings tab. */
+nav .nav-settings-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  font-family: "Material Symbols Outlined";
+  font-size: 24px;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  font-feature-settings: "liga";
+  -webkit-font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
