@@ -449,3 +449,54 @@ nav svg { width: 23px; height: 23px; }
   font-size: 10px;
   line-height: 1.25;
 }
+
+
+/* Make the app header shorter while keeping village and notification actions usable. */
+header {
+  gap: 7px;
+  padding: 0 0 8px;
+  flex-wrap: nowrap;
+}
+.brand { gap: 7px; }
+.brand-mark {
+  width: 29px;
+  height: 29px;
+  flex-basis: 29px;
+  border-radius: 7px;
+}
+.brand b {
+  font-size: clamp(16px, 4vw, 19px);
+  letter-spacing: -.045em;
+}
+.header-actions { gap: 5px; flex: 0 0 auto; }
+.header-actions .header-action {
+  min-height: 33px;
+  max-width: 145px;
+  gap: 5px;
+  padding: 4px 7px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+.header-actions .header-action span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header-actions .header-action .location-pin {
+  width: 15px;
+  height: 15px;
+  flex-basis: 15px;
+}
+.header-actions .bell-action {
+  width: 33px;
+  min-width: 33px;
+  min-height: 33px;
+  padding: 5px;
+}
+.header-actions .bell-action svg { width: 18px; height: 18px; }
+@media (max-width: 440px) {
+  header { gap: 5px; flex-wrap: nowrap; }
+  .brand b { font-size: 16px; }
+  .header-actions { margin-left: auto; }
+  .header-actions .header-action { max-width: min(34vw, 125px); }
+}
