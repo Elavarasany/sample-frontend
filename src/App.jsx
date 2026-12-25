@@ -19,7 +19,7 @@ const ICONS = {
   search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></>,
   requests: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>,
   provide: <><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></>,
-  settings: <><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></>,
+  settings: <><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.1 1.9-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-2.2l-.4-1.4a7.8 7.8 0 0 1-1.7 0l-.8 1.2-1.9-1.1.5-1.4a7.8 7.8 0 0 1-.9-1.5l-1.5-.2v-2.2l1.4-.4a7.8 7.8 0 0 1 0-1.7L7.6 8.7l1.1-1.9 1.4.5a7.8 7.8 0 0 1 1.5-.9l.2-1.5H14l.4 1.4a7.8 7.8 0 0 1 1.7 0l.8-1.2 1.9 1.1-.5 1.4a7.8 7.8 0 0 1 .9 1.5l1.5.2v2.2l-1.4.4a7.8 7.8 0 0 1 .1 1.6Z"/></>,
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 10h18c0-2-3-3-3-10Z"/><path d="M10 21h4"/></>,
   filters: <><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="currentColor"/><circle cx="15" cy="17" r="2.5" fill="currentColor"/></>,
   sort: <><path d="M7 4v16m-3-3 3 3 3-3M13 6h8M13 11h6M13 16h4"/></>,
@@ -198,6 +198,7 @@ export default function App() {
   const [radiusKm, setRadiusKm] = useState(10);
   const [screen, setScreen] = useState({ name: 'welcome' });
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showClearProfileConfirm, setShowClearProfileConfirm] = useState(false);
   const [message, setMessage] = useState('');
   const notify = useCallback(text => setMessage(text), []);
   const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name), notify, accountPhone);
@@ -319,14 +320,42 @@ export default function App() {
     {screen.name === 'notifications' && <Notifications t={t} items={notifications} go={go} />}
     {screen.name === 'provide' && <div className="provide-screen"><Provide key={screen.tab || 'default'} {...shared} initialTab={screen.tab} /></div>}
     {screen.name === 'taxi' && <Taxi {...shared} />}
-    {screen.name === 'settings' && <section className="stack settings-screen"><h1>{t('Settings')}</h1>
+    {screen.name === 'settings' && <section className="stack settings-screen">
+      <div className="settings-heading"><div><h1>{t('Settings')}</h1><p>{t('Manage your profile and preferences')}</p></div><span className="settings-mode-pill"><NavIcon name="settings" />{t('Customer')}</span></div>
       <ProfileSettings t={t} profile={profile} save={saveProfile} />
-      <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
-      <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
-      {localStorage.getItem('vs-phone') && <button className="light" onClick={() => setShowLogoutConfirm(true)}>{t('Log out')}</button>}
-      {!localStorage.getItem('vs-phone') && <button onClick={() => go('login')}>{t('Login / Switch account')}</button>}
-      
+      <section className="settings-group">
+        <h2>{t('Service mode')}</h2>
+        <article className="settings-provider-card">
+          <div className="settings-provider-icon"><NavIcon name="provide" /></div>
+          <div className="settings-provider-copy"><h3>{t('Switch to Provider Mode')}</h3><p>{t('Offer services and respond to local requests in your village.')}</p></div>
+          <button onClick={() => go('provide')} aria-label={t('Switch to Provider Mode')}>→</button>
+        </article>
+      </section>
+      <section className="settings-group">
+        <h2>{t('Preferences')}</h2>
+        <div className="settings-list">
+          <button className="settings-list-row" onClick={() => go('village')}><span className="settings-row-icon"><LocationPin /></span><span className="settings-row-copy"><b>{t('Change Village')}</b><small>{village}</small></span><span className="settings-chevron">›</span></button>
+          <div className="settings-list-row settings-language-row"><span className="settings-row-icon"><span aria-hidden="true">文</span></span><span className="settings-row-copy"><b>{t('Language')}</b><small>{lang === 'ta' ? 'தமிழ்' : 'English'}</small></span><div className="settings-language-options"><button className={lang === 'en' ? 'selected' : ''} aria-pressed={lang === 'en'} onClick={() => language('en')}>EN</button><button className={lang === 'ta' ? 'selected' : ''} aria-pressed={lang === 'ta'} onClick={() => language('ta')}>தமிழ்</button></div></div>
+        </div>
+      </section>
+      <section className="settings-group settings-account-group">
+        <h2>{t('Account')}</h2>
+        <div className="settings-list">
+          <button className="settings-list-row settings-danger-row" onClick={() => setShowClearProfileConfirm(true)}><span className="settings-row-icon"><span aria-hidden="true">⌫</span></span><span className="settings-row-copy"><b>{t('Clear profile')}</b><small>{t('Remove saved name and landmark from this device')}</small></span><span className="settings-chevron">›</span></button>
+          {localStorage.getItem('vs-phone') ? <button className="settings-list-row settings-logout-row" onClick={() => setShowLogoutConfirm(true)}><span className="settings-row-icon">↪</span><span className="settings-row-copy"><b>{t('Log out')}</b></span><span className="settings-chevron">›</span></button> : <button className="settings-list-row" onClick={() => go('login')}><span className="settings-row-icon">↪</span><span className="settings-row-copy"><b>{t('Login / Switch account')}</b></span><span className="settings-chevron">›</span></button>}
+        </div>
+      </section>
     </section>}
+    {showClearProfileConfirm && <div className="logout-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowClearProfileConfirm(false); }}>
+      <section className="logout-modal" role="dialog" aria-modal="true" aria-labelledby="clear-profile-title">
+        <h2 id="clear-profile-title">{t('Clear profile?')}</h2>
+        <p>{t('This clears your saved name, village and landmark details on this device. Your login and service history will remain.')}</p>
+        <div className="logout-modal-actions">
+          <button className="light" onClick={() => setShowClearProfileConfirm(false)}>{t('Cancel')}</button>
+          <button className="danger-confirm" onClick={() => { if (saveProfile(null)) setShowClearProfileConfirm(false); }}>{t('Yes, clear profile')}</button>
+        </div>
+      </section>
+    </div>}
     {showLogoutConfirm && <div className="logout-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowLogoutConfirm(false); }}>
       <section className="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logout-title">
         <h2 id="logout-title">{t('Log out?')}</h2>
@@ -751,21 +780,30 @@ function Taxi({ t, go, back, location, setLocation, radiusKm, setRadiusKm, toast
 
 function ProfileSettings({ t, profile, save }) {
   const [draft, setDraft] = useState(profile);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => setDraft(profile), [profile]);
   const change = (key, value) => setDraft(old => ({ ...old, [key]: value }));
   const submit = e => {
     e.preventDefault();
-    save(Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()])));
+    if (save(Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()])))) setEditing(false);
   };
-  return <section className="stack"><h2>{t('My profile')}</h2>
-    <p>{t('Save details on this device to fill future requests and service posts.')}</p>
-    <form onSubmit={submit}>
+  const name = profile.name || t('Guest user');
+  const phone = profile.phone || localStorage.getItem('vs-phone') || '';
+  const place = [profile.village || '', profile.landmark || ''].filter(Boolean).join(' · ') || t('Add your village and landmark');
+  return <section className="settings-profile-card">
+    <div className="settings-profile-top">
+      <div className="settings-avatar">{(name.trim()[0] || 'G').toUpperCase()}</div>
+      <div className="settings-profile-identity"><div className="settings-profile-name">{name}</div><div className="settings-profile-phone">{phone || t('Not signed in')}</div></div>
+      <button className="settings-edit-button" onClick={() => setEditing(value => !value)}>{editing ? t('Close') : t('Edit')}</button>
+    </div>
+    <div className="settings-profile-location"><LocationPin /> <span>{place}</span></div>
+    {editing && <form className="settings-profile-editor" onSubmit={submit}>
       <label>{t('Your name')}<input value={draft.name} maxLength={40} onChange={e => change('name', e.target.value)} placeholder={exampleText(t, 'Muthu Kumar')} /></label>
       <label>{t('Verified mobile number')}<input type="tel" value={draft.phone || localStorage.getItem('vs-phone') || ''} readOnly placeholder={t('Login with mobile to verify your number')} /></label>
       <label>{t('Village')}<input value={draft.village} maxLength={60} onChange={e => change('village', e.target.value)} /></label>
       <label>{t('Landmark')}<input value={draft.landmark} maxLength={100} onChange={e => change('landmark', e.target.value)} placeholder={exampleText(t, 'Near the village bus stop')} /></label>
-      <button>{t('Save profile')}</button>
-      <button type="button" className="light" onClick={() => { if (save(null)) setDraft({ ...emptyProfile }); }}>{t('Clear profile')}</button>
-    </form>
+      <div className="settings-form-actions"><button type="button" className="light" onClick={() => { setDraft(profile); setEditing(false); }}>{t('Cancel')}</button><button type="submit">{t('Save profile')}</button></div>
+    </form>}
   </section>;
 }
 
