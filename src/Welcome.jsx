@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import VillageScene from './VillageScene.jsx';
+import PhoneOtpTest from './PhoneOtpTest.jsx';
 import './welcome.css';
 
 function WelcomeIcon({ name }) {
@@ -13,6 +14,8 @@ function WelcomeIcon({ name }) {
 
 export default function Welcome({ t, lang, language, start, skip }) {
   const [replay, setReplay] = useState(0);
+  const [showOtpTest, setShowOtpTest] = useState(false);
+  if (showOtpTest) return <PhoneOtpTest onBack={() => setShowOtpTest(false)} />;
   return <section className="welcome-screen" key={replay}>
     <div className="welcome-scene" aria-hidden="true"><VillageScene /><div className="welcome-scrim" /></div>
     <div className="welcome-top">
@@ -36,6 +39,7 @@ export default function Welcome({ t, lang, language, start, skip }) {
       <div className="welcome-actions">
         <button className="welcome-start" type="button" onClick={start}>{t('Start')} <WelcomeIcon name="arrow" /></button>
         <button className="welcome-skip" type="button" onClick={skip}>{t('Skip')}</button>
+        <button className="welcome-otp-test" type="button" onClick={() => setShowOtpTest(true)}>Test mobile OTP</button>
       </div>
     </div>
   </section>;
