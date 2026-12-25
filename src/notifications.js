@@ -16,13 +16,15 @@ export function mergeNotifications(existing, role, requests, now = Date.now()) {
   return items.slice(0, 200);
 }
 
-export function readNotifications() {
+const notificationKey = account => `vs-notifications:${account || 'guest'}`;
+
+export function readNotifications(account = 'guest') {
   try {
-    const value = JSON.parse(localStorage.getItem('vs-notifications') || '[]');
+    const value = JSON.parse(localStorage.getItem(notificationKey(account)) || '[]');
     return Array.isArray(value) ? value : [];
   } catch { return []; }
 }
 
-export function saveNotifications(items) {
-  try { localStorage.setItem('vs-notifications', JSON.stringify(items)); } catch { /* Storage may be unavailable. */ }
+export function saveNotifications(items, account = 'guest') {
+  try { localStorage.setItem(notificationKey(account), JSON.stringify(items)); } catch { /* Storage may be unavailable. */ }
 }
