@@ -323,7 +323,7 @@ export default function App() {
     {screen.name === 'provide' && <div className="provide-screen"><Provide key={screen.tab || 'default'} {...shared} initialTab={screen.tab} /></div>}
     {screen.name === 'taxi' && <Taxi {...shared} />}
     {screen.name === 'settings' && <section className="settings-screen">
-      <header className="settings-ref-header"><h1>{t('Settings')}</h1><span className="settings-mode-pill"><NavIcon name="home" />{t('Customer')}</span></header>
+      <header className="settings-ref-header"><h1>{t('Settings')}</h1><span className="settings-mode-pill"><span className="settings-ref-symbol">person</span>{t('Customer')}</span></header>
       <div className="settings-ref-main">
         <section className="settings-ref-section"><h2>{t('My profile')}</h2><ProfileSettings t={t} profile={profile} save={saveProfile} forceOpen={profileEditorOpen} onClose={() => setProfileEditorOpen(false)} /></section>
         <section className="settings-ref-section"><h2>{t('Service mode')}</h2><article className="settings-ref-provider"><div className="settings-ref-provider-intro"><span className="settings-ref-provider-icon"><NavIcon name="provide" /></span><div><h3>{t('Switch to Provider Mode')}</h3><p>{t('Offer services and respond to local requests in your village.')}</p></div></div><button className="settings-ref-provider-action" onClick={() => go('provide')}><NavIcon name="provide" />{t('Switch to Provider Mode')}</button></article></section>
