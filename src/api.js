@@ -55,9 +55,9 @@ async function requestEvents(onChange, signal) {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer = (buffer + decoder.decode(value, { stream: true })).replaceAll('\\r\\n', '\\n');
+      buffer = (buffer + decoder.decode(value, { stream: true })).replaceAll('\r\n', '\n');
       let end;
-      while ((end = buffer.indexOf('\\n\\n')) !== -1) {
+      while ((end = buffer.indexOf('\n\n')) !== -1) {
         const event = buffer.slice(0, end);
         buffer = buffer.slice(end + 2);
         if (/^event: *(connected|changed)$/m.test(event)) onChange();
