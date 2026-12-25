@@ -392,3 +392,40 @@ nav svg { width: 23px; height: 23px; }
   .category-modal-grid { gap: 7px; }
   .category-modal-grid .tile { min-height: 108px; }
 }
+
+
+/* Split the home quick actions evenly across the full available width. */
+.home-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  align-items: stretch;
+  gap: 10px;
+}
+.home-quick-actions > button,
+.home-quick-actions > .home-location-action {
+  width: 100%;
+  min-width: 0;
+}
+.home-quick-actions > button {
+  min-height: 42px;
+  white-space: normal;
+}
+.home-quick-actions .home-location-action .location-section,
+.home-quick-actions .home-location-action .location-controls {
+  width: 100%;
+}
+.home-quick-actions .home-location-action .location-change {
+  width: 100%;
+  min-height: 42px;
+  white-space: normal;
+}
+@media (max-width: 340px) {
+  .home-quick-actions { gap: 7px; }
+  .home-quick-actions > button,
+  .home-quick-actions .home-location-action .location-change {
+    min-height: 38px;
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+}
