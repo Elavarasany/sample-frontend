@@ -1176,3 +1176,76 @@ nav { background: #fff; }
   .settings-screen button.settings-ref-edit { min-width: 54px; padding: 6px 7px; }
   .settings-screen .settings-ref-list > button { gap: 9px; padding-right: 11px; padding-left: 11px; }
 }
+
+
+/* Inline two-language segmented control in Settings */
+.settings-screen .settings-ref-language-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  min-height: 62px;
+  padding: 9px 13px;
+  box-sizing: border-box;
+}
+.settings-screen .settings-ref-language-row > .settings-ref-symbol {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  color: #183b2e;
+  font-size: 20px;
+}
+.settings-ref-language-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.settings-ref-language-copy b {
+  color: #15241d;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 650;
+}
+.settings-ref-language-copy small {
+  color: #59665e;
+  font-size: 10px;
+  line-height: 15px;
+}
+.settings-ref-language-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #d6ddd0;
+  border-radius: 10px;
+  background: #eaf0e4;
+}
+.settings-screen .settings-ref-language-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #405348;
+  font-family: "Plus Jakarta Sans", Arial, sans-serif;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.settings-screen .settings-ref-language-toggle button.active {
+  background: #183b2e;
+  color: #fff;
+  box-shadow: 0 1px 3px #15241d25;
+}
+@media (max-width: 360px) {
+  .settings-screen .settings-ref-language-row { gap: 8px; padding-right: 10px; padding-left: 10px; }
+  .settings-screen .settings-ref-language-toggle button { min-width: 34px; padding-right: 7px; padding-left: 7px; }
+}
