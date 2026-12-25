@@ -35,6 +35,16 @@ async function getToken() {
   return registering;
 }
 
+const profileStorageKey = phone => `vs-profile:${phone || 'guest'}`;
+const readLocalProfile = phone => {
+  try {
+    const scoped = localStorage.getItem(profileStorageKey(phone));
+    if (scoped) return JSON.parse(scoped);
+    const legacy = JSON.parse(localStorage.getItem('vs-profile') || '{}');
+    return legacy.phone === phone ? legacy : {};
+  } catch { return {}; }
+};
+
 const saveSession = result => {
   localStorage.setItem('vs-token', result.token);
   localStorage.setItem('vs-phone', result.phoneNumber);
@@ -109,17 +119,18 @@ export const api = {
     const hasRemote = Boolean(remote.name || remote.village || remote.landmark);
     let profile = remote;
     if (!hasRemote) {
-      let local = {};
-      try { local = JSON.parse(localStorage.getItem('vs-profile') || '{}'); } catch {}
+      const local = readLocalProfile(phoneNumber);
       if (local.phone === phoneNumber && (local.name || local.village || local.landmark)) {
         profile = await auth('/api/profile', { method: 'PUT', body: {
           name: local.name || '', village: local.village || '', landmark: local.landmark || '',
         } });
       }
     }
-    localStorage.setItem('vs-profile', JSON.stringify({
+    localStorage.setItem(profileStorageKey(phoneNumber), JSON.stringify({
       name: profile.name || '', phone: phoneNumber, village: profile.village || '', landmark: profile.landmark || '',
     }));
+    const legacy = readLocalProfile(phoneNumber);
+    if (legacy.phone === phoneNumber) localStorage.removeItem('vs-profile');
   },
   registerWithPassword: async (phoneNumber, password) => {
     let local = {};
