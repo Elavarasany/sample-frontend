@@ -550,3 +550,65 @@ header {
 
 /* Keep the bottom navigation bar pure white. */
 nav { background: #fff; }
+
+
+/* Compact Provide and Settings actions while preserving comfortable form controls. */
+.provide-screen,
+.settings-screen { gap: 13px; }
+.provide-screen .provide-heading { gap: 9px; align-items: center; }
+.provide-screen .provide-heading h1,
+.settings-screen > h1 { margin-bottom: 0; }
+.provide-screen .chips,
+.settings-screen .chips { gap: 7px; }
+.provide-screen .chips button,
+.settings-screen .chips button {
+  min-height: 33px;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.provide-screen button,
+.provide-screen .btn,
+.settings-screen button,
+.settings-screen .btn {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.provide-screen form,
+.settings-screen form { gap: 10px; }
+.provide-screen form button[type="submit"],
+.settings-screen form button[type="submit"] {
+  min-height: 38px;
+  padding: 8px 12px;
+}
+.provide-screen article .row > *,
+.settings-screen article .row > * {
+  min-height: 33px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.provide-screen .small-toggle {
+  min-height: 30px;
+  gap: 7px;
+  font-size: 12px;
+}
+.provide-screen .small-toggle input {
+  width: 34px;
+  height: 19px;
+  flex-basis: 34px;
+}
+.provide-screen .small-toggle input::after { width: 13px; height: 13px; }
+.provide-screen .small-toggle input:checked::after { transform: translateX(15px); }
+.settings-screen > button {
+  min-height: 36px;
+  align-self: stretch;
+}
+@media (max-width: 380px) {
+  .provide-screen .chips { gap: 5px; }
+  .provide-screen .chips button {
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+}
