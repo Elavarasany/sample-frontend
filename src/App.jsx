@@ -771,32 +771,33 @@ function Taxi({ t, go, back, location, setLocation, radiusKm, setRadiusKm, toast
   </section>;
 }
 
-function ProfileSettings({ t, profile, save }) {
+function ProfileSettings({ t, profile, save, forceOpen = false, onClose = () => {} }) {
   const [draft, setDraft] = useState(profile);
   const [editing, setEditing] = useState(false);
   useEffect(() => setDraft(profile), [profile]);
+  useEffect(() => { if (forceOpen) setEditing(true); }, [forceOpen]);
   const change = (key, value) => setDraft(old => ({ ...old, [key]: value }));
   const submit = e => {
     e.preventDefault();
-    if (save(Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()])))) setEditing(false);
+    if (save(Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()])))) { setEditing(false); onClose(); }
   };
   const name = profile.name || t('Guest user');
   const phone = profile.phone || localStorage.getItem('vs-phone') || '';
   const place = [profile.village || '', profile.landmark || ''].filter(Boolean).join(' · ') || t('Add your village and landmark');
-  return <section className="settings-profile-card">
-    <div className="settings-profile-top">
-      <div className="settings-avatar">{(name.trim()[0] || 'G').toUpperCase()}</div>
-      <div className="settings-profile-identity"><div className="settings-profile-name">{name}</div><div className="settings-profile-phone">{phone || t('Not signed in')}</div></div>
-      <button className="settings-edit-button" onClick={() => setEditing(value => !value)}>{editing ? t('Close') : t('Edit')}</button>
+  return <article className="settings-ref-profile-card">
+    <div className="settings-ref-profile-top">
+      <div className="settings-ref-avatar">{(name.trim()[0] || 'G').toUpperCase()}</div>
+      <div className="settings-ref-profile-identity"><div className="settings-ref-profile-name">{name}</div><div className="settings-ref-profile-phone">{phone || t('Not signed in')}</div></div>
+      <button className="settings-ref-edit" aria-expanded={editing} onClick={() => { setEditing(value => !value); if (editing) onClose(); }}><span className="settings-ref-symbol">edit</span>{editing ? t('Close') : t('Edit')}</button>
     </div>
-    <div className="settings-profile-location"><LocationPin /> <span>{place}</span></div>
-    {editing && <form className="settings-profile-editor" onSubmit={submit}>
+    <div className="settings-ref-profile-location"><LocationPin /> <span>{place}</span></div>
+    {editing && <form className="settings-ref-profile-editor" onSubmit={submit}>
       <label>{t('Your name')}<input value={draft.name} maxLength={40} onChange={e => change('name', e.target.value)} placeholder={exampleText(t, 'Muthu Kumar')} /></label>
       <label>{t('Verified mobile number')}<input type="tel" value={draft.phone || localStorage.getItem('vs-phone') || ''} readOnly placeholder={t('Login with mobile to verify your number')} /></label>
       <label>{t('Village')}<input value={draft.village} maxLength={60} onChange={e => change('village', e.target.value)} /></label>
       <label>{t('Landmark')}<input value={draft.landmark} maxLength={100} onChange={e => change('landmark', e.target.value)} placeholder={exampleText(t, 'Near the village bus stop')} /></label>
-      <div className="settings-form-actions"><button type="button" className="light" onClick={() => { setDraft(profile); setEditing(false); }}>{t('Cancel')}</button><button type="submit">{t('Save profile')}</button></div>
+      <div className="settings-ref-form-actions"><button type="button" className="light" onClick={() => { setDraft(profile); setEditing(false); }}>{t('Cancel')}</button><button type="submit">{t('Save profile')}</button></div>
     </form>}
-  </section>;
+  </article>;
 }
 
