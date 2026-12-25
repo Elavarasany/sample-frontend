@@ -199,6 +199,8 @@ export default function App() {
   const [screen, setScreen] = useState({ name: 'welcome' });
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showClearProfileConfirm, setShowClearProfileConfirm] = useState(false);
+  const [showLanguagePicker, setShowLanguagePicker] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [message, setMessage] = useState('');
   const notify = useCallback(text => setMessage(text), []);
   const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name), notify, accountPhone);
@@ -320,31 +322,22 @@ export default function App() {
     {screen.name === 'notifications' && <Notifications t={t} items={notifications} go={go} />}
     {screen.name === 'provide' && <div className="provide-screen"><Provide key={screen.tab || 'default'} {...shared} initialTab={screen.tab} /></div>}
     {screen.name === 'taxi' && <Taxi {...shared} />}
-    {screen.name === 'settings' && <section className="stack settings-screen">
-      <div className="settings-heading"><div><h1>{t('Settings')}</h1><p>{t('Manage your profile and preferences')}</p></div><span className="settings-mode-pill"><NavIcon name="settings" />{t('Customer')}</span></div>
-      <ProfileSettings t={t} profile={profile} save={saveProfile} />
-      <section className="settings-group">
-        <h2>{t('Service mode')}</h2>
-        <article className="settings-provider-card">
-          <div className="settings-provider-icon"><NavIcon name="provide" /></div>
-          <div className="settings-provider-copy"><h3>{t('Switch to Provider Mode')}</h3><p>{t('Offer services and respond to local requests in your village.')}</p></div>
-          <button onClick={() => go('provide')} aria-label={t('Switch to Provider Mode')}>→</button>
-        </article>
-      </section>
-      <section className="settings-group">
-        <h2>{t('Preferences')}</h2>
-        <div className="settings-list">
-          <button className="settings-list-row" onClick={() => go('village')}><span className="settings-row-icon"><LocationPin /></span><span className="settings-row-copy"><b>{t('Change Village')}</b><small>{village}</small></span><span className="settings-chevron">›</span></button>
-          <div className="settings-list-row settings-language-row"><span className="settings-row-icon"><span aria-hidden="true">文</span></span><span className="settings-row-copy"><b>{t('Language')}</b><small>{lang === 'ta' ? 'தமிழ்' : 'English'}</small></span><div className="settings-language-options"><button className={lang === 'en' ? 'selected' : ''} aria-pressed={lang === 'en'} onClick={() => language('en')}>EN</button><button className={lang === 'ta' ? 'selected' : ''} aria-pressed={lang === 'ta'} onClick={() => language('ta')}>தமிழ்</button></div></div>
-        </div>
-      </section>
-      <section className="settings-group settings-account-group">
-        <h2>{t('Account')}</h2>
-        <div className="settings-list">
-          <button className="settings-list-row settings-danger-row" onClick={() => setShowClearProfileConfirm(true)}><span className="settings-row-icon"><span aria-hidden="true">⌫</span></span><span className="settings-row-copy"><b>{t('Clear profile')}</b><small>{t('Remove saved name and landmark from this device')}</small></span><span className="settings-chevron">›</span></button>
-          {localStorage.getItem('vs-phone') ? <button className="settings-list-row settings-logout-row" onClick={() => setShowLogoutConfirm(true)}><span className="settings-row-icon">↪</span><span className="settings-row-copy"><b>{t('Log out')}</b></span><span className="settings-chevron">›</span></button> : <button className="settings-list-row" onClick={() => go('login')}><span className="settings-row-icon">↪</span><span className="settings-row-copy"><b>{t('Login / Switch account')}</b></span><span className="settings-chevron">›</span></button>}
-        </div>
-      </section>
+    {screen.name === 'settings' && <section className="settings-screen">
+      <header className="settings-ref-header"><h1>{t('Settings')}</h1><span className="settings-mode-pill"><NavIcon name="home" />{t('Customer')}</span></header>
+      <div className="settings-ref-main">
+        <section className="settings-ref-section"><h2>{t('My profile')}</h2><ProfileSettings t={t} profile={profile} save={saveProfile} forceOpen={profileEditorOpen} onClose={() => setProfileEditorOpen(false)} /></section>
+        <section className="settings-ref-section"><h2>{t('Service mode')}</h2><article className="settings-ref-provider"><div className="settings-ref-provider-intro"><span className="settings-ref-provider-icon"><NavIcon name="provide" /></span><div><h3>{t('Switch to Provider Mode')}</h3><p>{t('Offer services and respond to local requests in your village.')}</p></div></div><button className="settings-ref-provider-action" onClick={() => go('provide')}><NavIcon name="provide" />{t('Switch to Provider Mode')}</button></article></section>
+        <section className="settings-ref-section"><h2>{t('Location & preferences')}</h2><div className="settings-ref-list">
+          <button onClick={() => go('village')}><LocationPin /><span><b>{t('Change Village')}</b><small>{village}</small></span><i>›</i></button>
+          <button onClick={() => setProfileEditorOpen(true)}><span className="settings-ref-symbol">signpost</span><span><b>{t('Landmark')}</b><small>{profile.landmark || t('Not set')}</small></span><i>›</i></button>
+          <button onClick={() => setShowLanguagePicker(true)}><span className="settings-ref-symbol">language</span><span><b>{t('Language')}</b><small>{lang === 'ta' ? 'தமிழ் (Tamil)' : 'English'}</small></span><i>›</i></button>
+        </div></section>
+        <section className="settings-ref-section"><h2>{t('Account')}</h2><div className="settings-ref-list settings-ref-account">
+          <button onClick={() => setShowClearProfileConfirm(true)}><span className="settings-ref-symbol">delete_outline</span><span><b>{t('Clear profile')}</b><small>{t('Remove saved name and landmark from this device')}</small></span></button>
+          {localStorage.getItem('vs-phone') ? <button className="settings-ref-logout" onClick={() => setShowLogoutConfirm(true)}><span className="settings-ref-symbol">logout</span><span><b>{t('Log out')}</b></span><i>›</i></button> : <button onClick={() => go('login')}><span className="settings-ref-symbol">login</span><span><b>{t('Login / Switch account')}</b></span><i>›</i></button>}
+        </div></section>
+      </div>
+      {showLanguagePicker && <div className="settings-ref-sheet-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowLanguagePicker(false); }}><section className="settings-ref-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-language-title"><div><h3 id="settings-language-title">{t('Choose language')}</h3><button onClick={() => setShowLanguagePicker(false)} aria-label={t('Close')}>×</button></div><button className={lang === 'en' ? 'active' : ''} onClick={() => { language('en'); setShowLanguagePicker(false); }}>{t('English')}<span>{lang === 'en' ? '✓' : ''}</span></button><button className={lang === 'ta' ? 'active' : ''} onClick={() => { language('ta'); setShowLanguagePicker(false); }}>தமிழ் (Tamil)<span>{lang === 'ta' ? '✓' : ''}</span></button></section></div>}
     </section>}
     {showClearProfileConfirm && <div className="logout-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowClearProfileConfirm(false); }}>
       <section className="logout-modal" role="dialog" aria-modal="true" aria-labelledby="clear-profile-title">
