@@ -348,3 +348,8 @@ main.otp-test-shell {
   outline: 2px solid #003220;
   outline-offset: 2px;
 }
+
+
+/* Password authentication links and compact mobile form spacing. */
+.otp-test-shell .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; }
+.otp-test-shell .auth-links .link { min-height: 32px; padding: 4px 0; color: #1b4935; background: transparent; border: 0; font: inherit; font-size: 13px; font-weight: 700; text-align: left; }
