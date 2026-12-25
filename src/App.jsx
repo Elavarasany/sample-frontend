@@ -303,9 +303,8 @@ function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, to
   return <section className="stack home-screen">
     <div className="home-intro">
       <div className="home-heading">
-        <span className="home-eyebrow">{t('Village Seva')}</span>
+        <span className="home-eyebrow">VILLAGE SEVA</span>
         <h1>{t('Find local services near you')}</h1>
-        <p>{t('Discover trusted services and skilled people in your village.')}</p>
       </div>
       <form className="search-bar home-search" role="search" onSubmit={e => { e.preventDefault(); go('search', { query: query.trim() }); }}>
         <span className="home-search-icon"><NavIcon name="search" /></span>
@@ -335,7 +334,7 @@ function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, to
 
     <section className="home-nearby">
       <div className="home-section-heading">
-        <div><h2>{t('Popular Near You')}</h2><small>{location ? t('Based on your location') : village}</small></div>
+        <div><h2>{t('Popular Near You')}</h2><small>{village}</small></div>
         <button className="link" onClick={() => go('search')}>{t('See all')} <span aria-hidden="true">→</span></button>
       </div>
       <DataState data={data} error={error} retry={retry} t={t} />
