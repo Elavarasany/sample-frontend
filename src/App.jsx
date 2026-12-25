@@ -407,8 +407,10 @@ function Search({ t, go, village, initial, query, location, setLocation, radiusK
     (!term || [p.title, p.providerName, p.village, p.category, t(p.category)].some(v => v?.toLocaleLowerCase().includes(term))));
   if (sort === 'recommended' && !location) results.sort((a, b) => Number(b.village === village) - Number(a.village === village));
   return <section className="stack search-screen"><h1>{t('Search Services')}</h1>
-    <button className="light location-change" onClick={() => go('village')}><LocationPin /> {village} · {t('Change')}</button>
-    <LocationControl {...{ t, location, setLocation, radiusKm, setRadiusKm, toast }} />
+    <div className="search-location-row">
+      <button className="light location-change" onClick={() => go('village')}><LocationPin /> <span>{village} · {t('Change')}</span></button>
+      <LocationControl {...{ t, location, setLocation, radiusKm, setRadiusKm, toast }} />
+    </div>
     <div className="search-tools" ref={panel}>
       <label>{t('Search Services')}<input type="search" placeholder={exampleText(t, 'Tractor')} value={q} onChange={e => setQ(e.target.value)} /></label>
       {['filters', 'sort'].map(name => <button key={name} ref={el => { triggers.current[name] = el; }} type="button" className="light filter-trigger"
