@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
-import { account } from './lib/appwrite.js';
-import { ID } from 'appwrite';
+import { useState } from 'react';
+import { api } from './api.js';
 
 function normalizePhone(value) {
   const trimmed = value.trim();
@@ -8,22 +7,14 @@ function normalizePhone(value) {
   return trimmed.replace(/[\s()-]/g, '');
 }
 
-export default function PhoneOtpTest({ onBack }) {
+export default function PhoneOtpTest({ onBack, onLogin }) {
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
-  const [tokenId, setTokenId] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [user, setUser] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    account.get()
-      .then(value => { if (active) setUser(value); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, []);
 
   const sendCode = async event => {
     event.preventDefault();
@@ -36,10 +27,11 @@ export default function PhoneOtpTest({ onBack }) {
     }
     setBusy(true);
     try {
-      const token = await account.createPhoneToken({ userId: ID.unique(), phone: normalized });
+      await api.sendOtp(normalized);
       setPhone(normalized);
-      setTokenId(token.$id);
-      setNotice('OTP request accepted. Check your phone for the Appwrite verification code.');
+      setOtp('');
+      setOtpSent(true);
+      setNotice('TextBee accepted the OTP SMS request. Check your phone.');
     } catch (err) {
       setError(err.message || 'Could not send the OTP.');
     } finally {
@@ -57,29 +49,12 @@ export default function PhoneOtpTest({ onBack }) {
     }
     setBusy(true);
     try {
-      await account.createSession({ tokenId, secret: otp });
-      const value = await account.get();
-      setUser(value);
+      const result = await api.verifyOtp(phone, otp);
+      setUser({ phoneNumber: result.phoneNumber || phone });
       setOtp('');
-      setNotice('Phone number verified. Appwrite session created successfully.');
+      setNotice('Your phone number is verified. Village Seva login is ready.');
     } catch (err) {
       setError(err.message || 'OTP verification failed.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const signOut = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await account.deleteSession({ sessionId: 'current' });
-      setUser(null);
-      setTokenId('');
-      setOtp('');
-      setNotice('Appwrite test session signed out.');
-    } catch (err) {
-      setError(err.message || 'Could not sign out.');
     } finally {
       setBusy(false);
     }
@@ -90,30 +65,29 @@ export default function PhoneOtpTest({ onBack }) {
       <button type="button" className="light otp-back" onClick={onBack}>← Back</button>
       <div className="otp-heading">
         <span className="otp-mark">VS</span>
-        <p className="otp-eyebrow">VILLAGE SEVA · AUTH TEST</p>
-        <h1>Mobile OTP login</h1>
-        <p>Verify a phone number using Appwrite SMS authentication.</p>
+        <p className="otp-eyebrow">VILLAGE SEVA · SECURE LOGIN</p>
+        <h1>Login with mobile</h1>
+        <p>Verify your mobile number to sign in to Village Seva.</p>
       </div>
 
       {user ? <section className="otp-result" aria-live="polite">
         <span className="otp-success">✓</span>
         <h2>Phone verified</h2>
-        <p>Appwrite account session is active.</p>
+        <p>Your Village Seva account is now signed in.</p>
         <dl>
-          <dt>Phone</dt><dd>{user.phone || phone || 'Not returned'}</dd>
-          <dt>Appwrite user ID</dt><dd>{user.$id}</dd>
+          <dt>Mobile number</dt><dd>{user.phoneNumber}</dd>
         </dl>
-        <button type="button" className="light" disabled={busy} onClick={signOut}>Sign out of test session</button>
+        <button type="button" disabled={busy} onClick={onLogin}>Continue to Village Seva</button>
       </section> : <>
         <form className="otp-form" onSubmit={sendCode}>
           <label htmlFor="otp-phone">Mobile number</label>
           <input id="otp-phone" type="tel" autoComplete="tel" inputMode="tel" value={phone}
             onChange={event => setPhone(event.target.value)} placeholder="+91 9876543210" required />
-          <small>Use the full country code. Indian 10-digit numbers are automatically prefixed with +91.</small>
-          <button disabled={busy}>{busy ? 'Please wait…' : tokenId ? 'Resend OTP' : 'Send OTP'}</button>
+          <small>Enter your 10-digit Indian number or use the full international country code.</small>
+          <button disabled={busy}>{busy ? 'Please wait…' : otpSent ? 'Resend OTP' : 'Send OTP'}</button>
         </form>
 
-        {tokenId && <form className="otp-form" onSubmit={verifyCode}>
+        {otpSent && <form className="otp-form" onSubmit={verifyCode}>
           <label htmlFor="otp-code">Verification code</label>
           <input id="otp-code" type="text" inputMode="numeric" autoComplete="one-time-code"
             maxLength={6} value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -124,7 +98,7 @@ export default function PhoneOtpTest({ onBack }) {
 
       {notice && <p className="otp-notice" role="status">{notice}</p>}
       {error && <p className="otp-error" role="alert">{error}</p>}
-      <p className="otp-disclaimer">Test only: this creates an Appwrite session. It does not change Village Seva backend login or replace the existing device token.</p>
+      <p className="otp-disclaimer">OTP is generated and verified by Village Seva. TextBee is used only to deliver the SMS. Your existing device login remains available.</p>
     </section>
   </main>;
 }

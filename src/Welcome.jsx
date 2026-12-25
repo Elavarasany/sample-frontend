@@ -12,10 +12,10 @@ function WelcomeIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
 
-export default function Welcome({ t, lang, language, start, skip }) {
+export default function Welcome({ t, lang, language, start, skip, onLogin }) {
   const [replay, setReplay] = useState(0);
   const [showOtpTest, setShowOtpTest] = useState(false);
-  if (showOtpTest) return <PhoneOtpTest onBack={() => setShowOtpTest(false)} />;
+  if (showOtpTest) return <PhoneOtpTest onBack={() => setShowOtpTest(false)} onLogin={onLogin} />;
   return <section className="welcome-screen" key={replay}>
     <div className="welcome-scene" aria-hidden="true"><VillageScene /><div className="welcome-scrim" /></div>
     <div className="welcome-top">
@@ -39,7 +39,7 @@ export default function Welcome({ t, lang, language, start, skip }) {
       <div className="welcome-actions">
         <button className="welcome-start" type="button" onClick={start}>{t('Start')} <WelcomeIcon name="arrow" /></button>
         <button className="welcome-skip" type="button" onClick={skip}>{t('Skip')}</button>
-        <button className="welcome-otp-test" type="button" onClick={() => setShowOtpTest(true)}>Test mobile OTP</button>
+        <button className="welcome-otp-test" type="button" onClick={() => setShowOtpTest(true)}>Login with mobile</button>
       </div>
     </div>
   </section>;

@@ -12,8 +12,13 @@ async function raw(path, { method = 'GET', body, token } = {}) {
     body: body && JSON.stringify(body),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw Object.assign(new Error(err.error || 'Something went wrong'), { status: res.status });
+    const payload = await res.json().catch(async () => {
+      const text = await res.text().catch(() => '');
+      return { message: text };
+    });
+    const message = payload.detail || payload.message || payload.error || payload.title
+      || `Request failed (HTTP ${res.status})`;
+    throw Object.assign(new Error(message), { status: res.status, payload });
   }
   return res.status === 204 ? null : res.json();
 }
@@ -86,6 +91,20 @@ export const api = {
   incomingRequests: () => auth('/api/requests/incoming'),
   setStatus: (id, status) => auth(`/api/requests/${id}`, { method: 'PATCH', body: { status } }),
   refresh: async () => localStorage.setItem('vs-token', (await auth('/api/devices/refresh', { method: 'POST' })).token),
+  sendOtp: (phoneNumber) => raw('/api/auth/otp/send', {
+    method: 'POST', body: { phoneNumber },
+  }),
+  verifyOtp: async (phoneNumber, code) => {
+    const saved = localStorage.getItem('vs-token');
+    const result = await raw('/api/auth/otp/verify', {
+      method: 'POST',
+      body: { phoneNumber, code },
+      token: saved || undefined,
+    });
+    localStorage.setItem('vs-token', result.token);
+    localStorage.setItem('vs-phone', result.phoneNumber || phoneNumber);
+    return result;
+  },
   recover: async (code) => {
     const d = await raw('/api/devices/recover', { method: 'POST', body: { code } });
     localStorage.setItem('vs-token', d.token);

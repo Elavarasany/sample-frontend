@@ -233,7 +233,7 @@ export default function App() {
   const nav = ['home', 'search', 'requests', 'provide', 'settings', 'notifications'].includes(screen.name);
   const unread = notifications.filter(item => !item.read).length;
   return <main className={screen.name === 'welcome' ? 'welcome-shell' : nav ? 'with-nav' : ''}>
-    {screen.name === 'welcome' && <Welcome {...{ t, lang, language }} start={() => go('village')} skip={() => go('home')} />}
+    {screen.name === 'welcome' && <Welcome {...{ t, lang, language }} start={() => go('village')} skip={() => go('home')} onLogin={() => go('home')} />}
     {screen.name === 'village' && <VillageScreen {...shared} back={back} choose={value => { chooseVillage(value); go('home'); }} />}
     {nav && <header><div className="brand"><img className="brand-mark" src="/village-seva-logo.png" alt="" /><b>Village Seva</b></div><div className="header-actions">
       <button className="light header-action" onClick={() => go('village')}><LocationPin /> <span>{village}</span> ▾</button>
