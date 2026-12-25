@@ -259,9 +259,8 @@ export default function App() {
     {nav && <header><div className="brand"><img className="brand-mark" src="/village-seva-logo.png" alt="" /><b>Village Seva</b></div><div className="header-actions">
       <button className="light header-action" onClick={() => go('village')}><LocationPin /> <span>{village}</span> ▾</button>
       <button className="light bell-action" aria-label={t('Notifications') + (unread ? ' · ' + unread : '')} onClick={() => { markNotificationsRead(); go('notifications'); }}><NavIcon name="bell" />{unread > 0 && <span className="bell-badge">{unread > 99 ? '99+' : unread}</span>}</button>
-      <button className="light language-action" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{lang === 'en' ? 'தமிழ்' : 'English'}</button>
     </div></header>}
-    {screen.name === 'home' && <Home {...shared} language={language} lang={lang} />}
+    {screen.name === 'home' && <Home {...shared} />}
     {screen.name === 'search' && <Search key={JSON.stringify(screen)} {...shared} initial={screen.category || ''} query={screen.query || ''} />}
     {screen.name === 'details' && <Details {...shared} post={screen.post} />}
     {screen.name === 'request' && <RequestForm {...shared} post={screen.post} pickup={screen.pickup} drop={screen.drop} />}
@@ -273,7 +272,6 @@ export default function App() {
     {screen.name === 'settings' && <section className="stack"><h1>{t('Settings')}</h1>
       <ProfileSettings t={t} profile={profile} save={saveProfile} />
       <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
-      <button className="light" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{t('Language')} · English / தமிழ்</button>
       <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
       
     </section>}
@@ -324,7 +322,7 @@ function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, to
       </div>
       <div className="home-category-panel">
         <div className="grid">
-          {CATEGORIES.map(c => <button key={c} className="tile" aria-label={t(c)} onClick={() => c === 'Bike Taxi' ? go('taxi') : go('search', { category: c })}>
+          {CATEGORIES.slice(0, 6).map(c => <button key={c} className="tile" aria-label={t(c)} onClick={() => c === 'Bike Taxi' ? go('taxi') : go('search', { category: c })}>
             <span className="home-category-image"><img src={art(c)} alt="" loading="lazy" /></span>
             <span>{t(c)}</span>
           </button>)}
