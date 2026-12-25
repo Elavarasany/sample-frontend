@@ -105,7 +105,6 @@ export const api = {
     localStorage.setItem('vs-phone', result.phoneNumber || phoneNumber);
     return result;
   },
-opy to src/api.js in your React (Vite) app. Set VITE_API_URL=https://your-backend.onrender.com
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 let registering;
 
