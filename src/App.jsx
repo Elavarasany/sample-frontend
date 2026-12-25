@@ -267,9 +267,9 @@ export default function App() {
     {screen.name === 'confirm' && <section className="confirmation"><span className="success-mark">✓</span><h1>{t('Request Sent!')}</h1>{screen.id && <small>#{screen.id.slice(0, 8)}</small>}<p>{screen.title}</p><p>{displayWhen(screen.when, t)} · {village}</p><button onClick={() => go('requests')}>{t('View My Requests')}</button><button className="light" onClick={() => go('home')}>{t('Back to Home')}</button></section>}
     {screen.name === 'requests' && <RequestList {...shared} />}
     {screen.name === 'notifications' && <Notifications t={t} items={notifications} go={go} />}
-    {screen.name === 'provide' && <Provide key={screen.tab || 'default'} {...shared} initialTab={screen.tab} />}
+    {screen.name === 'provide' && <div className="provide-screen"><Provide key={screen.tab || 'default'} {...shared} initialTab={screen.tab} /></div>}
     {screen.name === 'taxi' && <Taxi {...shared} />}
-    {screen.name === 'settings' && <section className="stack"><h1>{t('Settings')}</h1>
+    {screen.name === 'settings' && <section className="stack settings-screen"><h1>{t('Settings')}</h1>
       <ProfileSettings t={t} profile={profile} save={saveProfile} />
       <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
       <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
