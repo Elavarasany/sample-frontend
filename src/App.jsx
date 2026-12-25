@@ -78,6 +78,9 @@ const exampleText = (t, example) => t('Example') + ': ' + t(example);
 const digitsOnly = e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10); };
 const emptyProfile = { name: '', phone: '', village: '', landmark: '' };
 const profileStorageKey = phone => 'vs-profile:' + (phone || 'guest');
+const preferenceKey = (name, phone) => 'vs-' + name + ':' + (phone || 'guest');
+const readPreference = (name, phone, fallback) => localStorage.getItem(preferenceKey(name, phone))
+  || (phone === 'guest' ? localStorage.getItem('vs-' + name) : null) || fallback;
 const readProfile = (phone = localStorage.getItem('vs-phone') || '') => {
   try {
     const scoped = localStorage.getItem(profileStorageKey(phone));
@@ -189,14 +192,21 @@ function ScreenTitle({ title, back, t, subtitle }) {
 export default function App() {
   const [accountPhone, setAccountPhone] = useState(() => localStorage.getItem('vs-phone') || 'guest');
   const [profile, setProfile] = useState(() => readProfile());
-  const [lang, setLang] = useState(() => localStorage.getItem('vs-lang') || 'en');
-  const [village, setVillage] = useState(() => localStorage.getItem('vs-village') || VILLAGES[0]);
+  const [lang, setLang] = useState(() => readPreference('lang', accountPhone, 'en'));
+  const [village, setVillage] = useState(() => readPreference('village', accountPhone, VILLAGES[0]));
   const [location, setLocation] = useState(null);
   const [radiusKm, setRadiusKm] = useState(10);
   const [screen, setScreen] = useState({ name: 'welcome' });
   const [message, setMessage] = useState('');
   const notify = useCallback(text => setMessage(text), []);
   const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name), notify, accountPhone);
+  useEffect(() => {
+    const nextLang = readPreference('lang', accountPhone, 'en');
+    const nextVillage = readPreference('village', accountPhone, VILLAGES[0]);
+    setLang(nextLang);
+    setVillage(nextVillage);
+    document.documentElement.lang = nextLang;
+  }, [accountPhone]);
   const t = translator(lang);
   useEffect(() => {
     history.replaceState({ villageSeva: { name: 'welcome' } }, '');
@@ -238,8 +248,8 @@ export default function App() {
     const timer = setTimeout(() => setMessage(''), 3500);
     return () => clearTimeout(timer);
   }, [message]);
-  const language = value => { localStorage.setItem('vs-lang', value); setLang(value); document.documentElement.lang = value; };
-  const chooseVillage = value => { localStorage.setItem('vs-village', value); setVillage(value); };
+  const language = value => { localStorage.setItem(preferenceKey('lang', accountPhone), value); setLang(value); document.documentElement.lang = value; };
+  const chooseVillage = value => { localStorage.setItem(preferenceKey('village', accountPhone), value); setVillage(value); };
   const saveProfile = value => {
     try {
       const phone = localStorage.getItem('vs-phone') || 'guest';
