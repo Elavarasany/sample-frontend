@@ -124,6 +124,7 @@ export const api = {
   registerWithPassword: async (phoneNumber, password) => {
     let local = {};
     try { local = JSON.parse(localStorage.getItem('vs-profile') || '{}'); } catch {}
+    if (local.phone && local.phone !== phoneNumber) local = {};
     const result = saveSession(await raw('/api/auth/register/complete', {
       method: 'POST', body: { phoneNumber, password, name: local.name || '', village: local.village || '', landmark: local.landmark || '' },
       token: await getToken(),
