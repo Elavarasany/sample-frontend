@@ -100,12 +100,44 @@ export const api = {
   verifyAuthOtp: (phoneNumber, code, purpose) => raw(`/api/auth/${purpose === 'register' ? 'register' : 'forgot-password'}/verify-otp`, {
     method: 'POST', body: { phoneNumber, code },
   }),
-  registerWithPassword: async (phoneNumber, password) => saveSession(await raw('/api/auth/register/complete', {
-    method: 'POST', body: { phoneNumber, password }, token: await getToken(),
-  })),
-  loginWithPassword: async (phoneNumber, password) => saveSession(await raw('/api/auth/login', {
-    method: 'POST', body: { phoneNumber, password },
-  })),
+  getProfile: () => auth('/api/profile'),
+  saveProfile: profile => auth('/api/profile', { method: 'PUT', body: {
+    name: profile.name || '', village: profile.village || '', landmark: profile.landmark || '',
+  } }),
+  syncProfileAfterLogin: async phoneNumber => {
+    const remote = await auth('/api/profile');
+    const hasRemote = Boolean(remote.name || remote.village || remote.landmark);
+    let profile = remote;
+    if (!hasRemote) {
+      let local = {};
+      try { local = JSON.parse(localStorage.getItem('vs-profile') || '{}'); } catch {}
+      if (local.phone === phoneNumber && (local.name || local.village || local.landmark)) {
+        profile = await auth('/api/profile', { method: 'PUT', body: {
+          name: local.name || '', village: local.village || '', landmark: local.landmark || '',
+        } });
+      }
+    }
+    localStorage.setItem('vs-profile', JSON.stringify({
+      name: profile.name || '', phone: phoneNumber, village: profile.village || '', landmark: profile.landmark || '',
+    }));
+  },
+  registerWithPassword: async (phoneNumber, password) => {
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem('vs-profile') || '{}'); } catch {}
+    const result = saveSession(await raw('/api/auth/register/complete', {
+      method: 'POST', body: { phoneNumber, password, name: local.name || '', village: local.village || '', landmark: local.landmark || '' },
+      token: await getToken(),
+    }));
+    await api.syncProfileAfterLogin(result.phoneNumber);
+    return result;
+  },
+  loginWithPassword: async (phoneNumber, password) => {
+    const result = saveSession(await raw('/api/auth/login', {
+      method: 'POST', body: { phoneNumber, password },
+    }));
+    await api.syncProfileAfterLogin(result.phoneNumber);
+    return result;
+  },
   resetPassword: (phoneNumber, password) => raw('/api/auth/forgot-password/reset', {
     method: 'POST', body: { phoneNumber, password },
   }),
