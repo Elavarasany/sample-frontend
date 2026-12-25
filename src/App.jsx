@@ -625,9 +625,3 @@ function ProfileSettings({ t, profile, save }) {
   </section>;
 }
 
-function Recovery({ t, toast }) {
-  const [code, setCode] = useState('');
-  const restore = async () => { try { await api.recover(code); toast('Saved'); setCode(''); } catch (err) { toast(err.message); } };
-  return <div className="stack"><label>{t('Recovery code')}<input value={code} onChange={e => setCode(e.target.value)} placeholder={t('Enter the code saved from your previous device.')} /></label>
-    <button className="light" onClick={restore} disabled={!code.trim()}>{t('Restore')}</button></div>;
-}
