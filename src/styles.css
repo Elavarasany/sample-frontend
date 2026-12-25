@@ -297,3 +297,44 @@ nav svg { width: 23px; height: 23px; }
   .brand b { font-size: 18px; white-space: nowrap; }
   .header-actions { margin-left: auto; }
 }
+
+/* Compact home page layout inspired by the supplied reference. */
+.home-screen { gap: 20px; }
+.home-intro { gap: 13px; padding: 2px 0 0; }
+.home-heading { display: grid; gap: 5px; }
+.home-eyebrow { color: #2e6f40; font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.home-heading h1 { color: #173b28; font-size: clamp(23px, 6vw, 29px); line-height: 1.15; }
+.home-heading p { font-size: 13px; }
+.home-search { align-items: center; gap: 7px; padding: 5px 6px 5px 12px; border: 1px solid #d5d0c5; border-radius: 999px; background: #fff; box-shadow: 0 2px 8px #173b2810; }
+.home-search-icon { display: grid; place-items: center; color: #68766c; flex: 0 0 20px; }
+.home-search-icon svg { width: 19px; height: 19px; }
+.home-search input { min-height: 40px; padding: 7px 2px; border: 0; background: transparent; box-shadow: none; outline: none; }
+.home-search input:focus { outline: none; }
+.home-search button { width: auto; min-height: 38px; padding: 7px 16px; border-radius: 999px; font-size: 13px; }
+.home-quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+.home-quick-actions > button { min-height: 42px; display: flex; flex-direction: row; gap: 7px; padding: 8px; font-size: 12px; }
+.home-location-action, .home-location-action > * { min-width: 0; }
+.home-location-action .location-section { height: 100%; }
+.home-location-action .location-controls { height: 100%; }
+.home-location-action .location-change { width: 100%; min-height: 42px; padding: 7px; font-size: 12px; }
+.home-location-action .location-controls label { display: none; }
+.home-location-action .location-section > small { display: none; }
+.home-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-section-heading > div { display: grid; gap: 2px; min-width: 0; }
+.home-section-heading h2 { color: #173b28; font-size: 18px; }
+.home-section-heading small { font-size: 11px; }
+.home-section-heading button.link { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; white-space: nowrap; font-size: 12px; }
+.home-category-panel { padding: 11px 8px; border: 1px solid #d5d0c5; border-radius: 15px; background: #fff; box-shadow: 0 2px 8px #173b280a; }
+.home-screen .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 5px; }
+.home-screen .tile { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; padding: 3px 2px 5px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: #243b2d; font-size: 10px; line-height: 1.2; font-weight: 650; overflow-wrap: anywhere; }
+.home-category-image { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid #e3e8df; border-radius: 11px; background: #f4f7f1; }
+.home-category-image img { display: block; width: 100%; height: 100%; object-fit: contain; aspect-ratio: 1; }
+.home-screen .tile:active { transform: scale(.96); }
+.home-nearby { display: grid; gap: 11px; }
+.home-nearby > h2 { margin-top: 3px; }
+@media (max-width: 340px) {
+  .home-screen .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 2px; }
+  .home-category-image { width: 46px; height: 46px; }
+  .home-screen .tile { font-size: 9px; }
+  .home-quick-actions > button, .home-location-action .location-change { font-size: 11px; }
+}
