@@ -546,3 +546,7 @@ header {
   padding: 6px 9px;
   font-size: 12px;
 }
+
+
+/* Keep the bottom navigation bar pure white. */
+nav { background: #fff; }
