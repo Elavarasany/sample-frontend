@@ -1270,3 +1270,57 @@ nav .nav-settings-symbol {
   -webkit-font-feature-settings: "liga";
   -webkit-font-smoothing: antialiased;
 }
+
+
+/* Service location previews: exact pin for the owner, approximate pin for customers. */
+.service-location-map {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+.service-location-map iframe {
+  display: block;
+  width: 100%;
+  height: 190px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #eef1e9;
+}
+.service-location-map a {
+  align-self: flex-start;
+  color: var(--green, #183b2e);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: underline;
+}
+.post-location-preview,
+.detail-location {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #f5f6ef;
+  box-sizing: border-box;
+}
+.post-location-preview > b,
+.detail-location h2 {
+  margin: 0;
+  color: #183b2e;
+  font-size: 14px;
+}
+.detail-location > p {
+  margin: 0;
+  color: #59665e;
+  font-size: 11px;
+  line-height: 1.45;
+}
+@media (max-width: 380px) {
+  .service-location-map iframe { height: 165px; }
+  .post-location-preview, .detail-location { padding: 9px; }
+}
