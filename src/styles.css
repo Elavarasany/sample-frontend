@@ -612,3 +612,48 @@ nav { background: #fff; }
     font-size: 11px;
   }
 }
+
+
+/* Keep the selected village and GPS action aligned on one row in Search. */
+.search-location-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.search-location-row > .location-change {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 36px;
+  justify-content: flex-start;
+  padding: 7px 10px;
+  font-size: 12px;
+  overflow: hidden;
+}
+.search-location-row > .location-change span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-location-row > .location-section {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+}
+.search-location-row .location-controls { flex-wrap: nowrap; gap: 0; }
+.search-location-row .location-change {
+  width: auto;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.search-location-row .location-section > small { display: none; }
+@media (max-width: 360px) {
+  .search-location-row { gap: 5px; }
+  .search-location-row > .location-change,
+  .search-location-row .location-change { padding: 6px 7px; font-size: 11px; }
+}
