@@ -93,7 +93,8 @@ main.otp-test-shell {
 .welcome-screen .welcome-otp-test { min-height: 34px; padding: 6px 16px; border: 1px solid #c7d2c9; border-radius: 999px; background: #fffefbe8; color: #1b4935; font-size: 13px; font-weight: 650; }
 
 /* Simplified first-run entry: phone login is primary, guest access is secondary. */
-.welcome-entry .welcome-content { min-height: 100%; justify-content: flex-end; gap: 24px; padding-bottom: max(28px, env(safe-area-inset-bottom, 0px)); }
+.welcome-entry { min-height: 100vh; min-height: 100dvh; }
+.welcome-entry .welcome-content { min-height: auto; margin-top: auto; justify-content: flex-end; gap: 24px; padding-top: 24px; padding-bottom: max(28px, env(safe-area-inset-bottom, 0px)); }
 .welcome-entry .welcome-brand { padding-bottom: 10px; }
 .welcome-entry .welcome-actions { gap: 10px; }
 .welcome-entry .welcome-start { min-height: 56px; }
