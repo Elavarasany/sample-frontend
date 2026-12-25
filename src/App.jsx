@@ -233,8 +233,8 @@ export default function App() {
     try {
       if (value) localStorage.setItem('vs-profile', JSON.stringify(value));
       else localStorage.removeItem('vs-profile');
-      if (value && localStorage.getItem('vs-token') && localStorage.getItem('vs-phone')) {
-        api.saveProfile(value).catch(() => toast('Profile saved on this device; server sync failed'));
+      if (localStorage.getItem('vs-token') && localStorage.getItem('vs-phone')) {
+        api.saveProfile(value || { ...emptyProfile }).catch(() => toast('Profile saved on this device; server sync failed'));
       }
       setProfile(value || { ...emptyProfile });
       toast(value ? 'Profile saved' : 'Profile cleared');
