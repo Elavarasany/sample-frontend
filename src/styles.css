@@ -311,12 +311,11 @@ nav svg { width: 23px; height: 23px; }
 .home-search input { min-height: 40px; padding: 7px 2px; border: 0; background: transparent; box-shadow: none; outline: none; }
 .home-search input:focus { outline: none; }
 .home-search button { width: auto; min-height: 38px; padding: 7px 16px; border-radius: 999px; font-size: 13px; }
-.home-quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
-.home-quick-actions > button { min-height: 42px; display: flex; flex-direction: row; gap: 7px; padding: 8px; font-size: 12px; }
+.home-quick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.home-quick-actions > button { width: auto; min-height: 38px; display: inline-flex; flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: center; gap: 7px; padding: 8px 12px; font-size: 12px; white-space: nowrap; }
 .home-location-action, .home-location-action > * { min-width: 0; }
-.home-location-action .location-section { height: 100%; }
-.home-location-action .location-controls { height: 100%; }
-.home-location-action .location-change { width: 100%; min-height: 42px; padding: 7px; font-size: 12px; }
+.home-location-action .location-section, .home-location-action .location-controls { height: auto; }
+.home-location-action .location-change { width: auto; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 12px; font-size: 12px; white-space: nowrap; }
 .home-location-action .location-controls label { display: none; }
 .home-location-action .location-section > small { display: none; }
 .home-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -337,7 +336,7 @@ nav svg { width: 23px; height: 23px; }
   .home-category-panel { padding: 8px; }
   .home-category-image { height: 68px; }
   .home-screen .tile { min-height: 112px; padding: 8px 3px; font-size: 11px; gap: 7px; }
-  .home-quick-actions > button, .home-location-action .location-change { font-size: 11px; }
+  .home-quick-actions > button, .home-location-action .location-change { min-height: 36px; padding: 7px 10px; font-size: 11px; }
 }
 
 
