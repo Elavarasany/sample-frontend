@@ -406,7 +406,7 @@ function Search({ t, go, village, initial, query, location, setLocation, radiusK
   const results = [...(data || [])].filter(p => (!location || p.distanceKm != null) &&
     (!term || [p.title, p.providerName, p.village, p.category, t(p.category)].some(v => v?.toLocaleLowerCase().includes(term))));
   if (sort === 'recommended' && !location) results.sort((a, b) => Number(b.village === village) - Number(a.village === village));
-  return <section className="stack"><h1>{t('Search Services')}</h1>
+  return <section className="stack search-screen"><h1>{t('Search Services')}</h1>
     <button className="light location-change" onClick={() => go('village')}><LocationPin /> {village} · {t('Change')}</button>
     <LocationControl {...{ t, location, setLocation, radiusKm, setRadiusKm, toast }} />
     <div className="search-tools" ref={panel}>
@@ -465,7 +465,7 @@ function RequestForm({ t, back, go, toast, post, village, pickup, drop, profile 
       go('confirm', { id: result.id, title: post.title, when });
     } catch (err) { toast(err.message); setBusy(false); }
   };
-  return <section className="stack"><ScreenTitle title="Request Service" back={back} t={t} />
+  return <section className="stack request-screen"><ScreenTitle title="Request Service" back={back} t={t} />
     <div className="selected-service"><ServiceImage post={post} /><div><h2>{post.title}</h2><p>{post.providerName} · {price(post)}</p></div></div>
     <form onSubmit={submit}>
       <label>{t('Your name')}<input name="name" required maxLength="40" defaultValue={profile.name} placeholder={exampleText(t, 'Muthu Kumar')} /></label>
@@ -490,7 +490,7 @@ function RequestList({ t, toast }) {
   const cancel = async id => {
     try { await api.setStatus(id, 'CANCELLED'); retry(); } catch (err) { toast(err.message); }
   };
-  return <section className="stack"><h1>{t('My Requests')}</h1>
+  return <section className="stack requests-screen"><h1>{t('My Requests')}</h1>
     <div className="chips">{['All', 'Pending', 'Confirmed'].map(f => <button key={f} className={filter === f ? 'selected' : 'light'} onClick={() => setFilter(f)}>{t(f)}</button>)}</div>
     <DataState data={data} error={error} retry={retry} t={t} />
     {data?.length > 0 && !rows.length && <p className="notice">{t('No requests match this filter.')}</p>}
