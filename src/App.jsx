@@ -299,17 +299,49 @@ function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, to
   const [data, error, retry] = useData(() => api.search(location ? { ...location, radiusKm } : {}), [location, radiusKm]);
   const sorted = [...(data || [])].filter(p => !location || p.distanceKm != null);
   if (!location) sorted.sort((a, b) => Number(b.village === village) - Number(a.village === village));
-  return <section className="stack">
-    <div className="home-intro"><h1>{t('Find local services near you')}</h1><form className="search-bar" onSubmit={e => { e.preventDefault(); go('search', { query: query.trim() }); }}>
-      <input aria-label={t('What work do you need?')} placeholder={t('e.g. Tractor rental')} value={query} onChange={e => setQuery(e.target.value)} /><button>{t('Search')}</button>
-    </form><button className="light" onClick={() => go('search')}>{t('Explore Services')} →</button></div>
-    <LocationControl {...{ t, location, setLocation, radiusKm, setRadiusKm, toast }} />
-    <h2>{t('Service categories')}</h2>
-    <div className="grid">{CATEGORIES.map(c => <button key={c} className="tile" onClick={() => c === 'Bike Taxi' ? go('taxi') : go('search', { category: c })}><img src={art(c)} alt="" /><span>{t(c)}</span></button>)}</div>
-    <div className="section-heading"><h2>{t('Popular Near You')}</h2><button className="link" onClick={() => go('search')}>{t('See all')} →</button></div>
-    <DataState data={data} error={error} retry={retry} t={t} />
-    {sorted.slice(0, 3).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}
-    {sorted.length > 3 && <><h2>{t('Recently Added')}</h2>{sorted.slice(3, 6).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}</>}
+
+  return <section className="stack home-screen">
+    <div className="home-intro">
+      <div className="home-heading">
+        <span className="home-eyebrow">{t('Village Seva')}</span>
+        <h1>{t('Find local services near you')}</h1>
+        <p>{t('Discover trusted services and skilled people in your village.')}</p>
+      </div>
+      <form className="search-bar home-search" role="search" onSubmit={e => { e.preventDefault(); go('search', { query: query.trim() }); }}>
+        <span className="home-search-icon"><NavIcon name="search" /></span>
+        <input aria-label={t('What work do you need?')} placeholder={t('e.g. Tractor rental')} value={query} onChange={e => setQuery(e.target.value)} />
+        <button>{t('Search')}</button>
+      </form>
+      <div className="home-quick-actions">
+        <button className="light" onClick={() => go('search')}>{t('Explore Services')} <span aria-hidden="true">→</span></button>
+        <div className="home-location-action"><LocationControl {...{ t, location, setLocation, radiusKm, setRadiusKm, toast }} /></div>
+      </div>
+    </div>
+
+    <section className="home-categories" aria-labelledby="home-categories-title">
+      <div className="home-section-heading">
+        <div><h2 id="home-categories-title">{t('Service categories')}</h2><small>{CATEGORIES.length} {t('services')}</small></div>
+        <button className="link" onClick={() => go('search')}>{t('See all')} <span aria-hidden="true">→</span></button>
+      </div>
+      <div className="home-category-panel">
+        <div className="grid">
+          {CATEGORIES.map(c => <button key={c} className="tile" aria-label={t(c)} onClick={() => c === 'Bike Taxi' ? go('taxi') : go('search', { category: c })}>
+            <span className="home-category-image"><img src={art(c)} alt="" loading="lazy" /></span>
+            <span>{t(c)}</span>
+          </button>)}
+        </div>
+      </div>
+    </section>
+
+    <section className="home-nearby">
+      <div className="home-section-heading">
+        <div><h2>{t('Popular Near You')}</h2><small>{location ? t('Based on your location') : village}</small></div>
+        <button className="link" onClick={() => go('search')}>{t('See all')} <span aria-hidden="true">→</span></button>
+      </div>
+      <DataState data={data} error={error} retry={retry} t={t} />
+      {sorted.slice(0, 3).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}
+      {sorted.length > 3 && <><h2>{t('Recently Added')}</h2>{sorted.slice(3, 6).map(p => <ServiceCard key={p.id} post={p} t={t} go={go} />)}</>}
+    </section>
   </section>;
 }
 
