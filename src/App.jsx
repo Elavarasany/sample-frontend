@@ -295,6 +295,7 @@ export default function App() {
       <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
       <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
       {localStorage.getItem('vs-phone') && <button className="light" onClick={() => { localStorage.removeItem('vs-token'); localStorage.removeItem('vs-phone'); setAccountPhone('guest'); setProfile({ ...emptyProfile }); go('home'); }}>{t('Log out')}</button>}
+      {!localStorage.getItem('vs-phone') && <button onClick={() => go('login')}>{t('Login / Switch account')}</button>}
       
     </section>}
     {nav && <nav aria-label="Main navigation">{NAV.map(([id, label]) => <button key={id} className={screen.name === id ? 'on' : ''} aria-current={screen.name === id ? 'page' : undefined} onClick={() => go(id)}><NavIcon name={id} />{t(label)}</button>)}</nav>}
