@@ -35,10 +35,13 @@ async function getToken() {
   return registering;
 }
 
-// A failed token is never replaced silently: that would orphan the user's posts.
+const saveSession = result => {
+  localStorage.setItem('vs-token', result.token);
+  localStorage.setItem('vs-phone', result.phoneNumber);
+  return result;
+};
 const auth = async (path, opts) => raw(path, { ...opts, token: await getToken() });
 
-// Read live request signals until the connection closes or the caller aborts.
 async function requestEvents(onChange, signal) {
   const token = await getToken();
   const response = await fetch(BASE + '/api/requests/events', {
@@ -52,9 +55,9 @@ async function requestEvents(onChange, signal) {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer = (buffer + decoder.decode(value, { stream: true })).replaceAll('\r\n', '\n');
+      buffer = (buffer + decoder.decode(value, { stream: true })).replaceAll('\\r\\n', '\\n');
       let end;
-      while ((end = buffer.indexOf('\n\n')) !== -1) {
+      while ((end = buffer.indexOf('\\n\\n')) !== -1) {
         const event = buffer.slice(0, end);
         buffer = buffer.slice(end + 2);
         if (/^event: *(connected|changed)$/m.test(event)) onChange();
@@ -65,7 +68,7 @@ async function requestEvents(onChange, signal) {
 
 export const api = {
   requestEvents,
-  uploadImage: async (file) => {
+  uploadImage: async file => {
     const form = new FormData();
     form.append('file', file);
     const res = await fetch(BASE + '/api/services/image', {
@@ -80,40 +83,39 @@ export const api = {
   search: (params = {}) => raw('/api/services?' + new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))),
   myPosts: () => auth('/api/services/mine'),
-  createPost: (body) => auth('/api/services', { method: 'POST', body }),
+  createPost: body => auth('/api/services', { method: 'POST', body }),
   updatePost: (id, body) => auth(`/api/services/${id}`, { method: 'PUT', body }),
   setAvailability: (id, available) => auth(`/api/services/${id}/availability`, { method: 'PATCH', body: { available } }),
-  deletePost: (id) => auth(`/api/services/${id}`, { method: 'DELETE' }),
-  reportPost: (id) => auth(`/api/services/${id}/report`, { method: 'POST' }),
-  sendRequest: (body) => auth('/api/requests', { method: 'POST', body }),
+  deletePost: id => auth(`/api/services/${id}`, { method: 'DELETE' }),
+  reportPost: id => auth(`/api/services/${id}/report`, { method: 'POST' }),
+  sendRequest: body => auth('/api/requests', { method: 'POST', body }),
   sentRequests: () => auth('/api/requests/sent'),
   incomingRequests: () => auth('/api/requests/incoming'),
   setStatus: (id, status) => auth(`/api/requests/${id}`, { method: 'PATCH', body: { status } }),
   refresh: async () => localStorage.setItem('vs-token', (await auth('/api/devices/refresh', { method: 'POST' })).token),
-  sendOtp: (phoneNumber) => raw('/api/auth/otp/send', {
+
+  sendAuthOtp: (phoneNumber, purpose) => raw(`/api/auth/${purpose === 'register' ? 'register' : 'forgot-password'}/send-otp`, {
     method: 'POST', body: { phoneNumber },
   }),
-  verifyOtp: async (phoneNumber, code) => {
-    const saved = localStorage.getItem('vs-token');
-    const result = await raw('/api/auth/otp/verify', {
-      method: 'POST',
-      body: { phoneNumber, code },
-      token: saved || undefined,
-    });
-    localStorage.setItem('vs-token', result.token);
-    localStorage.setItem('vs-phone', result.phoneNumber || phoneNumber);
-    return result;
-  },
-
+  verifyAuthOtp: (phoneNumber, code, purpose) => raw(`/api/auth/${purpose === 'register' ? 'register' : 'forgot-password'}/verify-otp`, {
+    method: 'POST', body: { phoneNumber, code },
+  }),
+  registerWithPassword: async (phoneNumber, password) => saveSession(await raw('/api/auth/register/complete', {
+    method: 'POST', body: { phoneNumber, password }, token: await getToken(),
+  })),
+  loginWithPassword: async (phoneNumber, password) => saveSession(await raw('/api/auth/login', {
+    method: 'POST', body: { phoneNumber, password },
+  })),
+  resetPassword: (phoneNumber, password) => raw('/api/auth/forgot-password/reset', {
+    method: 'POST', body: { phoneNumber, password },
+  }),
 };
 
-export const getPosition = () => new Promise((resolve) => {
+export const getPosition = () => new Promise(resolve => {
   if (!navigator.geolocation) { resolve({}); return; }
   navigator.geolocation.getCurrentPosition(
-    (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-    () => resolve({}), // permission refused: search without distance
+    p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+    () => resolve({}),
     { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
   );
 });
-// Example: api.search({ ...(await getPosition()), radiusKm: 10, category: 'JCB' })
-// Call api.refresh() once on app start when a token already exists.
