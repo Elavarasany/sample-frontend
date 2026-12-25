@@ -104,3 +104,38 @@ main.otp-test-shell {
 .otp-phone-field:focus-within { outline: 2px solid #1b4935; outline-offset: 1px; }
 .otp-country-code { flex: none; padding-right: 10px; border-right: 1px solid #d8dfd8; color: #183d2b; font-size: 15px; font-weight: 700; }
 .otp-phone-field input { min-width: 0; width: 100%; min-height: 44px; padding: 8px 0; border: 0; outline: 0; background: transparent; font: inherit; }
+
+/* Keep the +91 prefix vertically centered inside the mobile input row. */
+.otp-form .otp-phone-field {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 52px;
+}
+.otp-form .otp-phone-field .otp-country-code {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  flex: 0 0 auto;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px 0 0;
+  line-height: 28px;
+  transform: none;
+  white-space: nowrap;
+}
+.otp-form .otp-phone-field input#otp-phone {
+  display: block;
+  align-self: center;
+  flex: 1 1 auto;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  line-height: 44px;
+  box-sizing: border-box;
+}
