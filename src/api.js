@@ -29,7 +29,6 @@ async function getToken() {
   registering ||= raw('/api/devices', { method: 'POST' })
     .then((d) => {
       localStorage.setItem('vs-token', d.token);
-      localStorage.setItem('vs-recovery', d.recoveryCode); // show this in Settings
       return d.token;
     })
     .finally(() => { registering = null; });
@@ -105,11 +104,7 @@ export const api = {
     localStorage.setItem('vs-phone', result.phoneNumber || phoneNumber);
     return result;
   },
-  recover: async (code) => {
-    const d = await raw('/api/devices/recover', { method: 'POST', body: { code } });
-    localStorage.setItem('vs-token', d.token);
-    localStorage.setItem('vs-recovery', code.trim().toUpperCase());
-  },
+
 };
 
 export const getPosition = () => new Promise((resolve) => {

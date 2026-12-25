@@ -77,7 +77,7 @@ const exampleText = (t, example) => t('Example') + ': ' + t(example);
 const digitsOnly = e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10); };
 const emptyProfile = { name: '', phone: '', village: '', landmark: '' };
 const readProfile = () => {
-  try { return { ...emptyProfile, ...JSON.parse(localStorage.getItem('vs-profile') || '{}') }; }
+  try { return { ...emptyProfile, ...JSON.parse(localStorage.getItem('vs-profile') || '{}'), phone: localStorage.getItem('vs-phone') || JSON.parse(localStorage.getItem('vs-profile') || '{}').phone || '' }; }
   catch { return { ...emptyProfile }; }
 };
 const localDateTime = date => {
@@ -233,7 +233,7 @@ export default function App() {
   const nav = ['home', 'search', 'requests', 'provide', 'settings', 'notifications'].includes(screen.name);
   const unread = notifications.filter(item => !item.read).length;
   return <main className={screen.name === 'welcome' ? 'welcome-shell' : nav ? 'with-nav' : ''}>
-    {screen.name === 'welcome' && <Welcome {...{ t, lang, language }} start={() => go('village')} skip={() => go('home')} onLogin={() => go('home')} />}
+    {screen.name === 'welcome' && <Welcome {...{ t }} skip={() => go('home')} onLogin={() => { const phone = localStorage.getItem('vs-phone') || ''; const next = { ...profile, phone }; localStorage.setItem('vs-profile', JSON.stringify(next)); setProfile(next); go('home'); }} />}
     {screen.name === 'village' && <VillageScreen {...shared} back={back} choose={value => { chooseVillage(value); go('home'); }} />}
     {nav && <header><div className="brand"><img className="brand-mark" src="/village-seva-logo.png" alt="" /><b>Village Seva</b></div><div className="header-actions">
       <button className="light header-action" onClick={() => go('village')}><LocationPin /> <span>{village}</span> ▾</button>
@@ -254,7 +254,7 @@ export default function App() {
       <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
       <button className="light" onClick={() => language(lang === 'en' ? 'ta' : 'en')}>{t('Language')} · English / தமிழ்</button>
       <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
-      <p>{t('Recovery code')} · {localStorage.getItem('vs-recovery') || '—'}</p><Recovery t={t} toast={toast} />
+      
     </section>}
     {nav && <nav aria-label="Main navigation">{NAV.map(([id, label]) => <button key={id} className={screen.name === id ? 'on' : ''} aria-current={screen.name === id ? 'page' : undefined} onClick={() => go(id)}><NavIcon name={id} />{t(label)}</button>)}</nav>}
     {message && <div className="toast" role="status">{t(message)}</div>}
@@ -616,7 +616,7 @@ function ProfileSettings({ t, profile, save }) {
     <p>{t('Save details on this device to fill future requests and service posts.')}</p>
     <form onSubmit={submit}>
       <label>{t('Your name')}<input value={draft.name} maxLength={40} onChange={e => change('name', e.target.value)} placeholder={exampleText(t, 'Muthu Kumar')} /></label>
-      <label>{t('Mobile number')}<input type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" value={draft.phone} onChange={e => change('phone', e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder={exampleText(t, '9876543210')} /></label>
+      <label>{t('Verified mobile number')}<input type="tel" value={draft.phone || localStorage.getItem('vs-phone') || ''} readOnly placeholder={t('Login with mobile to verify your number')} /></label>
       <label>{t('Village')}<input value={draft.village} maxLength={60} onChange={e => change('village', e.target.value)} /></label>
       <label>{t('Landmark')}<input value={draft.landmark} maxLength={100} onChange={e => change('landmark', e.target.value)} placeholder={exampleText(t, 'Near the village bus stop')} /></label>
       <button>{t('Save profile')}</button>
@@ -625,9 +625,3 @@ function ProfileSettings({ t, profile, save }) {
   </section>;
 }
 
-function Recovery({ t, toast }) {
-  const [code, setCode] = useState('');
-  const restore = async () => { try { await api.recover(code); toast('Saved'); setCode(''); } catch (err) { toast(err.message); } };
-  return <div className="stack"><label>{t('Recovery code')}<input value={code} onChange={e => setCode(e.target.value)} placeholder={t('Enter the code saved from your previous device.')} /></label>
-    <button className="light" onClick={restore} disabled={!code.trim()}>{t('Restore')}</button></div>;
-}
