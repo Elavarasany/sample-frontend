@@ -548,7 +548,7 @@ function Details({ t, back, go, post: p, pickup, drop }) {
     <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p><DistanceBadge km={p.distanceKm} t={t} /><h2>{price(p)}</h2>
     {p.lat != null && p.lng != null && <section className="detail-location"><h2>{t('Service location')}</h2>
       <p>{t('Approximate location shown to protect the provider’s privacy.')}</p>
-      <ServiceLocationMap position={{ lat: p.lat, lng: p.lng }} t={t} approximate />
+      <ServiceLocationMap position={{ lat: Math.round(Number(p.lat) * 1000) / 1000, lng: Math.round(Number(p.lng) * 1000) / 1000 }} t={t} approximate />
     </section>}
     <h2>{t('What is included')}</h2><p>{p.about || t('Contact the provider for details.')}</p>
     <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call Provider')}</a><button disabled={!p.available} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request Service')}</button></div>
