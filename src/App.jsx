@@ -787,7 +787,7 @@ function ProfileSettings({ t, profile, save, forceOpen = false, onClose = () => 
   return <article className="settings-ref-profile-card">
     <div className="settings-ref-profile-top">
       <div className="settings-ref-avatar">{(name.trim()[0] || 'G').toUpperCase()}</div>
-      <div className="settings-ref-profile-identity"><div className="settings-ref-profile-name">{name}</div><div className="settings-ref-profile-phone">{phone || t('Not signed in')}</div></div>
+      <div className="settings-ref-profile-identity"><div className="settings-ref-profile-name">{name} {phone && <span className="settings-ref-verified"><span className="settings-ref-symbol">verified</span>{t('Verified')}</span>}</div><div className="settings-ref-profile-phone">{phone || t('Not signed in')}</div></div>
       <button className="settings-ref-edit" aria-expanded={editing} onClick={() => { setEditing(value => !value); if (editing) onClose(); }}><span className="settings-ref-symbol">edit</span>{editing ? t('Close') : t('Edit')}</button>
     </div>
     <div className="settings-ref-profile-location"><LocationPin /> <span>{place}</span></div>
