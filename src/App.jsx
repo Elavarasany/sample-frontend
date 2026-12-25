@@ -77,9 +77,14 @@ const movedEnough = (a, b) => {
 const exampleText = (t, example) => t('Example') + ': ' + t(example);
 const digitsOnly = e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10); };
 const emptyProfile = { name: '', phone: '', village: '', landmark: '' };
-const readProfile = () => {
-  try { return { ...emptyProfile, ...JSON.parse(localStorage.getItem('vs-profile') || '{}'), phone: localStorage.getItem('vs-phone') || JSON.parse(localStorage.getItem('vs-profile') || '{}').phone || '' }; }
-  catch { return { ...emptyProfile }; }
+const profileStorageKey = phone => 'vs-profile:' + (phone || 'guest');
+const readProfile = (phone = localStorage.getItem('vs-phone') || '') => {
+  try {
+    const scoped = localStorage.getItem(profileStorageKey(phone));
+    const legacy = JSON.parse(localStorage.getItem('vs-profile') || '{}');
+    const saved = scoped ? JSON.parse(scoped) : legacy.phone === phone ? legacy : {};
+    return { ...emptyProfile, ...saved, phone: phone || saved.phone || '' };
+  } catch { return { ...emptyProfile, phone }; }
 };
 const localDateTime = date => {
   const pad = n => String(n).padStart(2, '0');
@@ -94,9 +99,14 @@ const displayWhen = (value, t) => {
   return value;
 };
 
-function useNotifications(enabled, onNew) {
-  const [items, setItems] = useState(readNotifications);
+function useNotifications(enabled, onNew, accountPhone) {
+  const [items, setItems] = useState(() => readNotifications(accountPhone));
   const current = useRef(items);
+  useEffect(() => {
+    const scoped = readNotifications(accountPhone);
+    current.current = scoped;
+    setItems(scoped);
+  }, [accountPhone]);
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -118,7 +128,7 @@ function useNotifications(enabled, onNew) {
       const known = new Set(previous.map(item => item.key));
       const fresh = next.find(item => !known.has(item.key));
       current.current = next;
-      saveNotifications(next);
+      saveNotifications(next, accountPhone);
       setItems(next);
       if (fresh) onNew({ PENDING: 'New service request', ACCEPTED: 'Request confirmed',
         DECLINED: 'Request declined', CANCELLED: 'Request cancelled' }[fresh.status]);
@@ -140,11 +150,11 @@ function useNotifications(enabled, onNew) {
       clearInterval(timer);
       window.removeEventListener('focus', poll);
     };
-  }, [enabled, onNew]);
+  }, [enabled, onNew, accountPhone]);
   const markRead = () => {
     const next = current.current.map(item => ({ ...item, read: true }));
     current.current = next;
-    saveNotifications(next);
+    saveNotifications(next, accountPhone);
     setItems(next);
   };
   return [items, markRead];
@@ -177,7 +187,8 @@ function ScreenTitle({ title, back, t, subtitle }) {
 }
 
 export default function App() {
-  const [profile, setProfile] = useState(readProfile);
+  const [accountPhone, setAccountPhone] = useState(() => localStorage.getItem('vs-phone') || 'guest');
+  const [profile, setProfile] = useState(() => readProfile());
   const [lang, setLang] = useState(() => localStorage.getItem('vs-lang') || 'en');
   const [village, setVillage] = useState(() => localStorage.getItem('vs-village') || VILLAGES[0]);
   const [location, setLocation] = useState(null);
@@ -185,7 +196,7 @@ export default function App() {
   const [screen, setScreen] = useState({ name: 'welcome' });
   const [message, setMessage] = useState('');
   const notify = useCallback(text => setMessage(text), []);
-  const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name), notify);
+  const [notifications, markNotificationsRead] = useNotifications(!['welcome', 'village'].includes(screen.name), notify, accountPhone);
   const t = translator(lang);
   useEffect(() => {
     history.replaceState({ villageSeva: { name: 'welcome' } }, '');
@@ -231,9 +242,10 @@ export default function App() {
   const chooseVillage = value => { localStorage.setItem('vs-village', value); setVillage(value); };
   const saveProfile = value => {
     try {
-      if (value) localStorage.setItem('vs-profile', JSON.stringify(value));
-      else localStorage.removeItem('vs-profile');
-      if (localStorage.getItem('vs-token') && localStorage.getItem('vs-phone')) {
+      const phone = localStorage.getItem('vs-phone') || 'guest';
+      if (value) localStorage.setItem(profileStorageKey(phone), JSON.stringify({ ...value, phone }));
+      else localStorage.removeItem(profileStorageKey(phone));
+      if (localStorage.getItem('vs-token') && phone !== 'guest') {
         api.saveProfile(value || { ...emptyProfile }).catch(() => toast('Profile saved on this device; server sync failed'));
       }
       setProfile(value || { ...emptyProfile });
@@ -245,12 +257,11 @@ export default function App() {
   const nav = ['home', 'search', 'requests', 'provide', 'settings', 'notifications'].includes(screen.name);
   const unread = notifications.filter(item => !item.read).length;
   return <main className={screen.name === 'welcome' ? 'welcome-shell' : nav ? 'with-nav' : ''}>
-    {screen.name === 'welcome' && <Welcome {...{ t, lang }} language={language} skip={() => go('home')} onLogin={() => { const phone = localStorage.getItem('vs-phone') || ''; const saved = JSON.parse(localStorage.getItem('vs-profile') || '{}'); const next = { ...profile, ...saved, phone }; localStorage.setItem('vs-profile', JSON.stringify(next)); setProfile(next); go('home'); }} />}
+    {screen.name === 'welcome' && <Welcome {...{ t, lang }} language={language} skip={() => go('home')} onLogin={() => { const phone = localStorage.getItem('vs-phone') || ''; const next = readProfile(phone); setAccountPhone(phone || 'guest'); setProfile(next); go('home'); }} />}
     {screen.name === 'login' && <PhoneOtpTest t={t} onBack={back} onLogin={() => {
       const phone = localStorage.getItem('vs-phone') || '';
-      const saved = JSON.parse(localStorage.getItem('vs-profile') || '{}');
-      const nextProfile = { ...profile, ...saved, phone };
-      localStorage.setItem('vs-profile', JSON.stringify(nextProfile));
+      const nextProfile = readProfile(phone);
+      setAccountPhone(phone || 'guest');
       setProfile(nextProfile);
       const target = screen.returnTo || { name: 'home' };
       go(target.name, target);
@@ -273,6 +284,7 @@ export default function App() {
       <ProfileSettings t={t} profile={profile} save={saveProfile} />
       <button className="light" onClick={() => go('village')}>{t('Change Village')} · {village}</button>
       <button onClick={() => go('provide')}>{t('Switch to Provider Mode')}</button>
+      {localStorage.getItem('vs-phone') && <button className="light" onClick={() => { localStorage.removeItem('vs-token'); localStorage.removeItem('vs-phone'); setAccountPhone('guest'); setProfile({ ...emptyProfile }); go('home'); }}>{t('Log out')}</button>}
       
     </section>}
     {nav && <nav aria-label="Main navigation">{NAV.map(([id, label]) => <button key={id} className={screen.name === id ? 'on' : ''} aria-current={screen.name === id ? 'page' : undefined} onClick={() => go(id)}><NavIcon name={id} />{t(label)}</button>)}</nav>}
