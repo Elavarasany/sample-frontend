@@ -29,7 +29,6 @@ async function getToken() {
   registering ||= raw('/api/devices', { method: 'POST' })
     .then((d) => {
       localStorage.setItem('vs-token', d.token);
-      localStorage.setItem('vs-recovery', d.recoveryCode); // show this in Settings
       return d.token;
     })
     .finally(() => { registering = null; });
@@ -105,6 +104,8 @@ export const api = {
     localStorage.setItem('vs-phone', result.phoneNumber || phoneNumber);
     return result;
   },
+};
+
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 let registering;
 
