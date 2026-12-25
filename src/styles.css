@@ -429,3 +429,23 @@ nav svg { width: 23px; height: 23px; }
     font-size: 11px;
   }
 }
+
+
+/* Reduce the vertical footprint of the home location and quick-action controls. */
+.home-screen { gap: 15px; }
+.home-screen .home-intro { gap: 9px; }
+.home-screen .home-quick-actions { gap: 8px; }
+.home-screen .home-quick-actions > button,
+.home-screen .home-quick-actions .home-location-action .location-change {
+  min-height: 34px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  line-height: 1.2;
+}
+.home-screen .home-location-action .location-section { gap: 2px; }
+.home-screen .home-location-action .location-controls { gap: 4px; }
+.home-screen .home-location-action .location-section > small {
+  margin-top: 1px;
+  font-size: 10px;
+  line-height: 1.25;
+}
