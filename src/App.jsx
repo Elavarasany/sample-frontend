@@ -796,7 +796,7 @@ function ProfileSettings({ t, profile, save, forceOpen = false, onClose = () => 
       <label>{t('Verified mobile number')}<input type="tel" value={draft.phone || localStorage.getItem('vs-phone') || ''} readOnly placeholder={t('Login with mobile to verify your number')} /></label>
       <label>{t('Village')}<input value={draft.village} maxLength={60} onChange={e => change('village', e.target.value)} /></label>
       <label>{t('Landmark')}<input value={draft.landmark} maxLength={100} onChange={e => change('landmark', e.target.value)} placeholder={exampleText(t, 'Near the village bus stop')} /></label>
-      <div className="settings-ref-form-actions"><button type="button" className="light" onClick={() => { setDraft(profile); setEditing(false); }}>{t('Cancel')}</button><button type="submit">{t('Save profile')}</button></div>
+      <div className="settings-ref-form-actions"><button type="button" className="light" onClick={() => { setDraft(profile); setEditing(false); onClose(); }}>{t('Cancel')}</button><button type="submit">{t('Save profile')}</button></div>
     </form>}
   </article>;
 }
