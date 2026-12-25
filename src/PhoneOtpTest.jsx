@@ -98,7 +98,7 @@ export default function PhoneOtpTest({ onBack, onLogin }) {
 
       {notice && <p className="otp-notice" role="status">{notice}</p>}
       {error && <p className="otp-error" role="alert">{error}</p>}
-      <p className="otp-disclaimer">OTP is generated and verified by Village Seva. TextBee is used only to deliver the SMS. Your existing device login remains available.</p>
+      <p className="otp-disclaimer">Your verified mobile number is used to securely access your Village Seva account.</p>
     </section>
   </main>;
 }
