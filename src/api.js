@@ -133,8 +133,13 @@ export const api = {
     if (legacy.phone === phoneNumber) localStorage.removeItem('vs-profile');
   },
   registerWithPassword: async (phoneNumber, password) => {
-    let local = {};
-    try { local = JSON.parse(localStorage.getItem('vs-profile') || '{}'); } catch {}
+    let local = readLocalProfile(phoneNumber);
+    if (!local.name && !local.village && !local.landmark) {
+      try {
+        const guest = JSON.parse(localStorage.getItem(profileStorageKey('guest')) || '{}');
+        if (!guest.phone || guest.phone === phoneNumber) local = guest;
+      } catch {}
+    }
     if (local.phone && local.phone !== phoneNumber) local = {};
     const result = saveSession(await raw('/api/auth/register/complete', {
       method: 'POST', body: { phoneNumber, password, name: local.name || '', village: local.village || '', landmark: local.landmark || '' },
