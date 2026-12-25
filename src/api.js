@@ -35,10 +35,13 @@ async function getToken() {
   return registering;
 }
 
-// A failed token is never replaced silently: that would orphan the user's posts.
+const saveSession = result => {
+  localStorage.setItem('vs-token', result.token);
+  localStorage.setItem('vs-phone', result.phoneNumber);
+  return result;
+};
 const auth = async (path, opts) => raw(path, { ...opts, token: await getToken() });
 
-// Read live request signals until the connection closes or the caller aborts.
 async function requestEvents(onChange, signal) {
   const token = await getToken();
   const response = await fetch(BASE + '/api/requests/events', {
@@ -65,7 +68,7 @@ async function requestEvents(onChange, signal) {
 
 export const api = {
   requestEvents,
-  uploadImage: async (file) => {
+  uploadImage: async file => {
     const form = new FormData();
     form.append('file', file);
     const res = await fetch(BASE + '/api/services/image', {
@@ -80,40 +83,72 @@ export const api = {
   search: (params = {}) => raw('/api/services?' + new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))),
   myPosts: () => auth('/api/services/mine'),
-  createPost: (body) => auth('/api/services', { method: 'POST', body }),
+  createPost: body => auth('/api/services', { method: 'POST', body }),
   updatePost: (id, body) => auth(`/api/services/${id}`, { method: 'PUT', body }),
   setAvailability: (id, available) => auth(`/api/services/${id}/availability`, { method: 'PATCH', body: { available } }),
-  deletePost: (id) => auth(`/api/services/${id}`, { method: 'DELETE' }),
-  reportPost: (id) => auth(`/api/services/${id}/report`, { method: 'POST' }),
-  sendRequest: (body) => auth('/api/requests', { method: 'POST', body }),
+  deletePost: id => auth(`/api/services/${id}`, { method: 'DELETE' }),
+  reportPost: id => auth(`/api/services/${id}/report`, { method: 'POST' }),
+  sendRequest: body => auth('/api/requests', { method: 'POST', body }),
   sentRequests: () => auth('/api/requests/sent'),
   incomingRequests: () => auth('/api/requests/incoming'),
   setStatus: (id, status) => auth(`/api/requests/${id}`, { method: 'PATCH', body: { status } }),
   refresh: async () => localStorage.setItem('vs-token', (await auth('/api/devices/refresh', { method: 'POST' })).token),
-  sendOtp: (phoneNumber) => raw('/api/auth/otp/send', {
+
+  sendAuthOtp: (phoneNumber, purpose) => raw(`/api/auth/${purpose === 'register' ? 'register' : 'forgot-password'}/send-otp`, {
     method: 'POST', body: { phoneNumber },
   }),
-  verifyOtp: async (phoneNumber, code) => {
-    const saved = localStorage.getItem('vs-token');
-    const result = await raw('/api/auth/otp/verify', {
-      method: 'POST',
-      body: { phoneNumber, code },
-      token: saved || undefined,
-    });
-    localStorage.setItem('vs-token', result.token);
-    localStorage.setItem('vs-phone', result.phoneNumber || phoneNumber);
+  verifyAuthOtp: (phoneNumber, code, purpose) => raw(`/api/auth/${purpose === 'register' ? 'register' : 'forgot-password'}/verify-otp`, {
+    method: 'POST', body: { phoneNumber, code },
+  }),
+  getProfile: () => auth('/api/profile'),
+  saveProfile: profile => auth('/api/profile', { method: 'PUT', body: {
+    name: profile.name || '', village: profile.village || '', landmark: profile.landmark || '',
+  } }),
+  syncProfileAfterLogin: async phoneNumber => {
+    const remote = await auth('/api/profile');
+    const hasRemote = Boolean(remote.name || remote.village || remote.landmark);
+    let profile = remote;
+    if (!hasRemote) {
+      let local = {};
+      try { local = JSON.parse(localStorage.getItem('vs-profile') || '{}'); } catch {}
+      if (local.phone === phoneNumber && (local.name || local.village || local.landmark)) {
+        profile = await auth('/api/profile', { method: 'PUT', body: {
+          name: local.name || '', village: local.village || '', landmark: local.landmark || '',
+        } });
+      }
+    }
+    localStorage.setItem('vs-profile', JSON.stringify({
+      name: profile.name || '', phone: phoneNumber, village: profile.village || '', landmark: profile.landmark || '',
+    }));
+  },
+  registerWithPassword: async (phoneNumber, password) => {
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem('vs-profile') || '{}'); } catch {}
+    if (local.phone && local.phone !== phoneNumber) local = {};
+    const result = saveSession(await raw('/api/auth/register/complete', {
+      method: 'POST', body: { phoneNumber, password, name: local.name || '', village: local.village || '', landmark: local.landmark || '' },
+      token: await getToken(),
+    }));
+    await api.syncProfileAfterLogin(result.phoneNumber);
     return result;
   },
-
+  loginWithPassword: async (phoneNumber, password) => {
+    const result = saveSession(await raw('/api/auth/login', {
+      method: 'POST', body: { phoneNumber, password },
+    }));
+    await api.syncProfileAfterLogin(result.phoneNumber);
+    return result;
+  },
+  resetPassword: (phoneNumber, password) => raw('/api/auth/forgot-password/reset', {
+    method: 'POST', body: { phoneNumber, password },
+  }),
 };
 
-export const getPosition = () => new Promise((resolve) => {
+export const getPosition = () => new Promise(resolve => {
   if (!navigator.geolocation) { resolve({}); return; }
   navigator.geolocation.getCurrentPosition(
-    (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-    () => resolve({}), // permission refused: search without distance
+    p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+    () => resolve({}),
     { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
   );
 });
-// Example: api.search({ ...(await getPosition()), radiusKm: 10, category: 'JCB' })
-// Call api.refresh() once on app start when a token already exists.

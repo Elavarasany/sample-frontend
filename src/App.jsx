@@ -233,6 +233,9 @@ export default function App() {
     try {
       if (value) localStorage.setItem('vs-profile', JSON.stringify(value));
       else localStorage.removeItem('vs-profile');
+      if (localStorage.getItem('vs-token') && localStorage.getItem('vs-phone')) {
+        api.saveProfile(value || { ...emptyProfile }).catch(() => toast('Profile saved on this device; server sync failed'));
+      }
       setProfile(value || { ...emptyProfile });
       toast(value ? 'Profile saved' : 'Profile cleared');
       return true;
@@ -242,10 +245,11 @@ export default function App() {
   const nav = ['home', 'search', 'requests', 'provide', 'settings', 'notifications'].includes(screen.name);
   const unread = notifications.filter(item => !item.read).length;
   return <main className={screen.name === 'welcome' ? 'welcome-shell' : nav ? 'with-nav' : ''}>
-    {screen.name === 'welcome' && <Welcome {...{ t, lang }} language={language} skip={() => go('home')} onLogin={() => { const phone = localStorage.getItem('vs-phone') || ''; const next = { ...profile, phone }; localStorage.setItem('vs-profile', JSON.stringify(next)); setProfile(next); go('home'); }} />}
+    {screen.name === 'welcome' && <Welcome {...{ t, lang }} language={language} skip={() => go('home')} onLogin={() => { const phone = localStorage.getItem('vs-phone') || ''; const saved = JSON.parse(localStorage.getItem('vs-profile') || '{}'); const next = { ...profile, ...saved, phone }; localStorage.setItem('vs-profile', JSON.stringify(next)); setProfile(next); go('home'); }} />}
     {screen.name === 'login' && <PhoneOtpTest t={t} onBack={back} onLogin={() => {
       const phone = localStorage.getItem('vs-phone') || '';
-      const nextProfile = { ...profile, phone };
+      const saved = JSON.parse(localStorage.getItem('vs-profile') || '{}');
+      const nextProfile = { ...profile, ...saved, phone };
       localStorage.setItem('vs-profile', JSON.stringify(nextProfile));
       setProfile(nextProfile);
       const target = screen.returnTo || { name: 'home' };
