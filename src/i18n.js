@@ -126,5 +126,19 @@ const ta = {
   'Coolie / Labour': 'கூலி ஆட்கள்', 'Tractor Rental': 'டிராக்டர் வாடகை', 'Goods Vehicle': 'சரக்கு வாகனம்',
   'Spray Machine': 'மருந்து தெளிப்பான்', Harvester: 'அறுவடை இயந்திரம்', JCB: 'ஜேசிபி', Mason: 'கொத்தனார்',
   Electrician: 'மின் பணியாளர்', Plumber: 'குழாய் பணியாளர்', Carpenter: 'தச்சர்', Mechanic: 'மெக்கானிக்', 'Bike Taxi': 'பைக் டாக்ஸி',
+
+  'Manage your profile and preferences': 'உங்கள் சுயவிவரம் மற்றும் விருப்பங்களை நிர்வகிக்கவும்',
+  'Service mode': 'சேவை முறை',
+  'Offer services and respond to local requests in your village.': 'உங்கள் கிராமத்தில் சேவைகளை வழங்கி உள்ளூர் கோரிக்கைகளுக்கு பதிலளிக்கவும்.',
+  Preferences: 'விருப்பங்கள்',
+  Account: 'கணக்கு',
+  'Clear profile?': 'சுயவிவரத்தை அழிக்கவா?',
+  'This clears your saved name, village and landmark details on this device. Your login and service history will remain.': 'இந்தச் சாதனத்தில் சேமிக்கப்பட்ட பெயர், கிராமம் மற்றும் அடையாள இட விவரங்கள் அழிக்கப்படும். உங்கள் உள்நுழைவும் சேவை வரலாறும் அப்படியே இருக்கும்.',
+  'Yes, clear profile': 'ஆம், சுயவிவரத்தை அழி',
+  'Add your village and landmark': 'உங்கள் கிராமம் மற்றும் அடையாள இடத்தைச் சேர்க்கவும்',
+  'Not signed in': 'உள்நுழையவில்லை',
+  'Guest user': 'விருந்தினர்',
+  Close: 'மூடு',
+
 };
 export const translator = (lang) => (s) => (lang === 'ta' && ta[s]) || s;
