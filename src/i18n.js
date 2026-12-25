@@ -109,6 +109,7 @@ const ta = {
   'Incoming Requests': 'வந்த கோரிக்கைகள்', 'Agree the fare with the rider before you travel.': 'பயணத்திற்கு முன் ஓட்டுநருடன் கட்டணத்தை உறுதிசெய்யவும்.',
   'Could not load services': 'சேவைகளை ஏற்ற முடியவில்லை', Retry: 'மீண்டும் முயற்சி', 'Loading…': 'ஏற்றுகிறது…',
   Home: 'முகப்பு', Search: 'தேடல்', Provide: 'வழங்கு', Requests: 'கோரிக்கைகள்', Settings: 'அமைப்புகள்',
+  'services': 'சேவைகள்',
   'Service categories': 'சேவை வகைகள்', 'All': 'அனைத்தும்', 'Search name or village': 'பெயர் அல்லது கிராமம் தேடுக',
   Call: 'அழை', Request: 'கோரிக்கை', Report: 'புகார்', 'No services found.': 'சேவைகள் இல்லை.',
   'Loading… the server may take a minute to wake.': 'ஏற்றுகிறது… ஒரு நிமிடம் ஆகலாம்.',
