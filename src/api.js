@@ -86,6 +86,20 @@ export const api = {
   incomingRequests: () => auth('/api/requests/incoming'),
   setStatus: (id, status) => auth(`/api/requests/${id}`, { method: 'PATCH', body: { status } }),
   refresh: async () => localStorage.setItem('vs-token', (await auth('/api/devices/refresh', { method: 'POST' })).token),
+  sendOtp: (phoneNumber) => raw('/api/auth/otp/send', {
+    method: 'POST', body: { phoneNumber },
+  }),
+  verifyOtp: async (phoneNumber, code) => {
+    const saved = localStorage.getItem('vs-token');
+    const result = await raw('/api/auth/otp/verify', {
+      method: 'POST',
+      body: { phoneNumber, code },
+      token: saved || undefined,
+    });
+    localStorage.setItem('vs-token', result.token);
+    localStorage.setItem('vs-phone', result.phoneNumber || phoneNumber);
+    return result;
+  },
   recover: async (code) => {
     const d = await raw('/api/devices/recover', { method: 'POST', body: { code } });
     localStorage.setItem('vs-token', d.token);
