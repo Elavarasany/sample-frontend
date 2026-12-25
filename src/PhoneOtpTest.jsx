@@ -62,7 +62,7 @@ export default function PhoneOtpTest({ onBack, onLogin }) {
     <section className="otp-test stack">
       <button type="button" className="light otp-back" onClick={onBack}>← Back</button>
       <div className="otp-heading">
-        <span className="otp-mark">VS</span>
+        <div className="otp-logo"><img src="/village-seva-logo.png" alt="Village Seva" /></div>
         <p className="otp-eyebrow">VILLAGE SEVA · SECURE LOGIN</p>
         <h1>Login with mobile</h1>
         <p>Verify your mobile number to sign in to Village Seva.</p>
