@@ -99,3 +99,8 @@ main.otp-test-shell {
 .welcome-entry .welcome-actions { gap: 10px; }
 .welcome-entry .welcome-start { min-height: 56px; }
 .welcome-entry .welcome-skip { min-height: 42px; color: #234b38; }
+
+.otp-phone-field { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 1px solid #c9d2ca; border-radius: 10px; background: #fff; }
+.otp-phone-field:focus-within { outline: 2px solid #1b4935; outline-offset: 1px; }
+.otp-country-code { flex: none; padding-right: 10px; border-right: 1px solid #d8dfd8; color: #183d2b; font-size: 15px; font-weight: 700; }
+.otp-phone-field input { min-width: 0; width: 100%; min-height: 44px; padding: 8px 0; border: 0; outline: 0; background: transparent; font: inherit; }
