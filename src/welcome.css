@@ -313,3 +313,38 @@ main.otp-test-shell {
   .otp-test-shell .otp-heading h1 { font-size: 27px; }
   .otp-test-shell .otp-form { padding: 15px; }
 }
+
+
+/* Language switcher on the first welcome screen. */
+.welcome-entry .welcome-top {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.welcome-language-tabs {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #c7d2c9;
+  border-radius: 999px;
+  background: #fffefbe8;
+  box-shadow: 0 1px 3px #0002;
+}
+.welcome-screen .welcome-language-tabs button {
+  min-width: 76px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: transparent;
+  color: #234b38;
+  font-size: 13px;
+  font-weight: 700;
+}
+.welcome-screen .welcome-language-tabs button.active {
+  background: #1b4935;
+  color: #fff;
+}
+.welcome-screen .welcome-language-tabs button:focus-visible {
+  outline: 2px solid #003220;
+  outline-offset: 2px;
+}
