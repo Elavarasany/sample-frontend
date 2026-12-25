@@ -45,6 +45,19 @@ function Toggle({ checked, onChange, children, disabled = false }) {
   return <label className="small-toggle"><input type="checkbox" role="switch" checked={checked} disabled={disabled}
     onChange={e => onChange(e.target.checked)} /><span>{children}</span></label>;
 }
+function ServiceLocationMap({ position, t, approximate = false }) {
+  if (!position || !Number.isFinite(Number(position.lat)) || !Number.isFinite(Number(position.lng))) return null;
+  const lat = Number(position.lat), lng = Number(position.lng);
+  const delta = approximate ? 0.004 : 0.0015;
+  const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].join('%2C');
+  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`;
+  const pageUrl = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
+  return <div className="service-location-map">
+    <iframe title={t(approximate ? 'Approximate service location' : 'Your service location')} src={mapUrl}
+      loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+    <a href={pageUrl} target="_blank" rel="noreferrer">{t('Open map')}</a>
+  </div>;
+}
 function DistanceBadge({ km, t }) {
   if (km == null || !Number.isFinite(km) || km < 0) return null;
   const distance = km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
@@ -533,6 +546,10 @@ function Details({ t, back, go, post: p, pickup, drop }) {
   return <section className="stack"><ScreenTitle title="Service Details" back={back} t={t} />
     <ServiceImage post={p} className="detail-image" /><span className="pill">{t(p.available ? 'Available' : 'Not available')}</span>
     <h1>{p.title}</h1><p>{p.providerName} · {p.village}</p><DistanceBadge km={p.distanceKm} t={t} /><h2>{price(p)}</h2>
+    {p.lat != null && p.lng != null && <section className="detail-location"><h2>{t('Service location')}</h2>
+      <p>{t('Approximate location shown to protect the provider’s privacy.')}</p>
+      <ServiceLocationMap position={{ lat: p.lat, lng: p.lng }} t={t} approximate />
+    </section>}
     <h2>{t('What is included')}</h2><p>{p.about || t('Contact the provider for details.')}</p>
     <div className="row"><a className="btn light" href={call(p.phone)}>{t('Call Provider')}</a><button disabled={!p.available} onClick={() => go('request', { post: p, pickup, drop })}>{t('Request Service')}</button></div>
   </section>;
@@ -703,7 +720,10 @@ function PostForm({ t, toast, village, post, done, available, setSaving, profile
       <LocationPin />{t(locating ? 'Getting location…' : position ? 'Update service location' : 'Add service location')}</button>
       {position && <button type="button" className="link" onClick={() => setPosition(null)}>{t('Remove location')}</button>}</div>
     <small>{t(position ? 'Service location added' : 'Add GPS to show distance to customers.')}</small>
-    {position && <small>{t('Your service location is saved with this listing.')}</small>}
+    {position && <><small>{t('Your service location is saved with this listing. Only you can see the precise pin.')}</small>
+      <div className="post-location-preview"><b>{t('Your service location')}</b>
+        <ServiceLocationMap position={position} t={t} />
+      </div></>}
     <div className="row">{input('price', 'Price (₹)', { type: 'number', required: true, min: 1, step: '0.01' })}
       <label>{t('Per')}<select name="unit" required value={unit} onChange={e => setUnit(e.target.value)}><option value="" disabled>{exampleText(t, 'hr')}</option>{['hr', 'day', 'trip', 'acre', 'visit', 'km', 'person'].map(u => <option key={u}>{u}</option>)}</select></label></div>
     <label>{t('About your service (optional)')}<textarea name="about" maxLength={200} defaultValue={post?.about || ''} placeholder={exampleText(t, examples.about)} /></label>
