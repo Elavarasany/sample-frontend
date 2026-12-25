@@ -25,6 +25,7 @@ const ICONS = {
   sort: <><path d="M7 4v16m-3-3 3 3 3-3M13 6h8M13 11h6M13 16h4"/></>,
 };
 function NavIcon({ name }) {
+  if (name === 'settings') return <span className="nav-settings-symbol" aria-hidden="true">settings</span>;
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>;
 }
 function LocationPin() {
