@@ -325,7 +325,7 @@ export default function App() {
     {screen.name === 'settings' && <section className="settings-screen">
       <header className="settings-ref-header"><h1>{t('Settings')}</h1><span className="settings-mode-pill"><span className="settings-ref-symbol">person</span>{t('Customer')}</span></header>
       <div className="settings-ref-main">
-        <section className="settings-ref-section"><h2>{t('My profile')}</h2><ProfileSettings t={t} profile={profile} save={saveProfile} forceOpen={profileEditorOpen} onClose={() => setProfileEditorOpen(false)} /></section>
+        <section className="settings-ref-section"><h2>{t('My profile')}</h2><ProfileSettings t={t} profile={profile} village={village} save={saveProfile} forceOpen={profileEditorOpen} onClose={() => setProfileEditorOpen(false)} /></section>
         <section className="settings-ref-section"><h2>{t('Service mode')}</h2><article className="settings-ref-provider"><div className="settings-ref-provider-intro"><span className="settings-ref-provider-icon"><NavIcon name="provide" /></span><div><h3>{t('Switch to Provider Mode')}</h3><p>{t('Offer services and respond to local requests in your village.')}</p></div></div><button className="settings-ref-provider-action" onClick={() => go('provide')}><NavIcon name="provide" />{t('Switch to Provider Mode')}</button></article></section>
         <section className="settings-ref-section"><h2>{t('Location & preferences')}</h2><div className="settings-ref-list">
           <button onClick={() => go('village')}><LocationPin /><span><b>{t('Change Village')}</b><small>{village}</small></span><i>›</i></button>
@@ -771,7 +771,7 @@ function Taxi({ t, go, back, location, setLocation, radiusKm, setRadiusKm, toast
   </section>;
 }
 
-function ProfileSettings({ t, profile, save, forceOpen = false, onClose = () => {} }) {
+function ProfileSettings({ t, profile, village = '', save, forceOpen = false, onClose = () => {} }) {
   const [draft, setDraft] = useState(profile);
   const [editing, setEditing] = useState(false);
   useEffect(() => setDraft(profile), [profile]);
@@ -783,7 +783,7 @@ function ProfileSettings({ t, profile, save, forceOpen = false, onClose = () => 
   };
   const name = profile.name || t('Guest user');
   const phone = profile.phone || localStorage.getItem('vs-phone') || '';
-  const place = [profile.village || '', profile.landmark || ''].filter(Boolean).join(' · ') || t('Add your village and landmark');
+  const place = [profile.village || village, profile.landmark || ''].filter(Boolean).join(' · ') || t('Add your village and landmark');
   return <article className="settings-ref-profile-card">
     <div className="settings-ref-profile-top">
       <div className="settings-ref-avatar">{(name.trim()[0] || 'G').toUpperCase()}</div>
