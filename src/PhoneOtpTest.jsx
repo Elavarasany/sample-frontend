@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { api } from './api.js';
 
 function normalizePhone(value) {
-  const trimmed = value.trim();
-  if (/^\d{10}$/.test(trimmed)) return '+91' + trimmed;
-  return trimmed.replace(/[\s()-]/g, '');
+  return '+91' + value;
 }
 
 export default function PhoneOtpTest({ onBack, onLogin }) {
@@ -20,15 +18,14 @@ export default function PhoneOtpTest({ onBack, onLogin }) {
     event.preventDefault();
     setError('');
     setNotice('');
-    const normalized = normalizePhone(phone);
-    if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
-      setError('Enter a valid phone number with country code, e.g. +91 9876543210.');
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      setError('Enter a valid 10-digit Indian mobile number.');
       return;
     }
+    const normalized = normalizePhone(phone);
     setBusy(true);
     try {
       await api.sendOtp(normalized);
-      setPhone(normalized);
       setOtp('');
       setOtpSent(true);
       setNotice('TextBee accepted the OTP SMS request. Check your phone.');
@@ -49,8 +46,9 @@ export default function PhoneOtpTest({ onBack, onLogin }) {
     }
     setBusy(true);
     try {
-      const result = await api.verifyOtp(phone, otp);
-      setUser({ phoneNumber: result.phoneNumber || phone });
+      const normalized = normalizePhone(phone);
+      const result = await api.verifyOtp(normalized, otp);
+      setUser({ phoneNumber: result.phoneNumber || normalized });
       setOtp('');
       setNotice('Your phone number is verified. Village Seva login is ready.');
     } catch (err) {
@@ -81,9 +79,13 @@ export default function PhoneOtpTest({ onBack, onLogin }) {
       </section> : <>
         <form className="otp-form" onSubmit={sendCode}>
           <label htmlFor="otp-phone">Mobile number</label>
-          <input id="otp-phone" type="tel" autoComplete="tel" inputMode="tel" value={phone}
-            onChange={event => setPhone(event.target.value)} placeholder="+91 9876543210" required />
-          <small>Enter your 10-digit Indian number or use the full international country code.</small>
+          <div className="otp-phone-field">
+            <span className="otp-country-code" aria-label="Country code India">+91</span>
+            <input id="otp-phone" type="tel" autoComplete="tel-national" inputMode="numeric" maxLength={10}
+              value={phone} onChange={event => setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))}
+              placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}" required />
+          </div>
+          <small>Enter your 10-digit Indian mobile number. +91 is added automatically.</small>
           <button disabled={busy}>{busy ? 'Please wait…' : otpSent ? 'Resend OTP' : 'Send OTP'}</button>
         </form>
 
