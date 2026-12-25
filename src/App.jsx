@@ -294,6 +294,13 @@ function VillageScreen({ t, back, village, choose }) {
 
 function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, toast }) {
   const [query, setQuery] = useState('');
+  const [showCategories, setShowCategories] = useState(false);
+  useEffect(() => {
+    if (!showCategories) return;
+    const closeOnEscape = event => { if (event.key === 'Escape') setShowCategories(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [showCategories]);
   const [data, error, retry] = useData(() => api.search(location ? { ...location, radiusKm } : {}), [location, radiusKm]);
   const sorted = [...(data || [])].filter(p => !location || p.distanceKm != null);
   if (!location) sorted.sort((a, b) => Number(b.village === village) - Number(a.village === village));
@@ -301,7 +308,6 @@ function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, to
   return <section className="stack home-screen">
     <div className="home-intro">
       <div className="home-heading">
-        <span className="home-eyebrow">VILLAGE SEVA</span>
         <h1>{t('Find local services near you')}</h1>
       </div>
       <form className="search-bar home-search" role="search" onSubmit={e => { e.preventDefault(); go('search', { query: query.trim() }); }}>
@@ -318,7 +324,7 @@ function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, to
     <section className="home-categories" aria-labelledby="home-categories-title">
       <div className="home-section-heading">
         <div><h2 id="home-categories-title">{t('Service categories')}</h2><small>{CATEGORIES.length} {t('services')}</small></div>
-        <button className="link" onClick={() => go('search')}>{t('See all')} <span aria-hidden="true">→</span></button>
+        <button className="link" onClick={() => setShowCategories(true)}>{t('See all')} <span aria-hidden="true">→</span></button>
       </div>
       <div className="home-category-panel">
         <div className="grid">
@@ -329,6 +335,21 @@ function Home({ t, go, village, location, setLocation, radiusKm, setRadiusKm, to
         </div>
       </div>
     </section>
+
+    {showCategories && <div className="category-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowCategories(false); }}>
+      <section className="category-modal" role="dialog" aria-modal="true" aria-labelledby="all-categories-title">
+        <div className="category-modal-heading">
+          <div><h2 id="all-categories-title">{t('All service categories')}</h2><small>{CATEGORIES.length} {t('services')}</small></div>
+          <button type="button" className="light category-modal-close" aria-label={t('Close')} onClick={() => setShowCategories(false)}>×</button>
+        </div>
+        <div className="grid category-modal-grid">
+          {CATEGORIES.map(c => <button key={c} className="tile" aria-label={t(c)} onClick={() => { setShowCategories(false); c === 'Bike Taxi' ? go('taxi') : go('search', { category: c }); }}>
+            <span className="home-category-image"><img src={art(c)} alt="" loading="lazy" /></span>
+            <span>{t(c)}</span>
+          </button>)}
+        </div>
+      </section>
+    </div>}
 
     <section className="home-nearby">
       <div className="home-section-heading">
