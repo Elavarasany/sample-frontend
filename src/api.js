@@ -12,8 +12,13 @@ async function raw(path, { method = 'GET', body, token } = {}) {
     body: body && JSON.stringify(body),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw Object.assign(new Error(err.error || 'Something went wrong'), { status: res.status });
+    const payload = await res.json().catch(async () => {
+      const text = await res.text().catch(() => '');
+      return { message: text };
+    });
+    const message = payload.detail || payload.message || payload.error || payload.title
+      || `Request failed (HTTP ${res.status})`;
+    throw Object.assign(new Error(message), { status: res.status, payload });
   }
   return res.status === 204 ? null : res.json();
 }
