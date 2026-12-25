@@ -746,7 +746,7 @@ nav { background: #fff; }
 
 
 /* Gramam Connect reference-matched Settings layout */
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400,0');
+
 .settings-screen { display:flex; flex-direction:column; gap:0; min-height:100%; padding:0 16px 104px; background:#faf9f4; color:#15241d; font-family:"Plus Jakarta Sans",Arial,sans-serif; }
 .settings-ref-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 -16px; padding:24px 16px 12px; border:0; background:transparent; }
 .settings-ref-header h1 { margin:0; color:#15241d; font-family:Rubik,Arial,sans-serif; font-size:28px; line-height:34px; font-weight:700; letter-spacing:-.25px; }
@@ -801,3 +801,6 @@ nav { background: #fff; }
 .settings-ref-sheet > button { display:flex; align-items:center; justify-content:space-between; min-height:48px; padding:12px 14px!important; border:1px solid #d6ddd0; border-radius:10px!important; background:#f5f6ef; color:#15241d; font-size:14px; text-align:left; }
 .settings-ref-sheet > button.active { border-color:#183b2e; background:#eaf0e4; color:#183b2e; }
 @media(max-width:380px) { .settings-ref-header h1 { font-size:26px; } .settings-ref-profile-card,.settings-ref-provider { padding:14px; } .settings-ref-main { gap:21px; } }
+
+.settings-ref-verified { display:inline-flex; align-items:center; gap:3px; margin-left:5px; padding:2px 6px; border-radius:999px; background:#dff2e6; color:#1b6b42; font-family:'Plus Jakarta Sans',Arial,sans-serif; font-size:10px; line-height:14px; font-weight:600; vertical-align:middle; }
+.settings-ref-verified .settings-ref-symbol { width:13px; height:13px; font-size:13px; }
