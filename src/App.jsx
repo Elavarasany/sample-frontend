@@ -635,6 +635,7 @@ function PostForm({ t, toast, village, post, done, available, setSaving, profile
   const verifiedPhone = String(profile.phone || localStorage.getItem('vs-phone') || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState(post?.category || '');
+  const [selectedVillage, setSelectedVillage] = useState(VILLAGES.includes(post?.village) ? post.village : VILLAGES.includes(profile.village) ? profile.village : village);
   const [unit, setUnit] = useState(post?.unit || '');
   const [position, setPosition] = useState(post?.lat != null && post?.lng != null ? { lat: post.lat, lng: post.lng } : null);
   const [locating, setLocating] = useState(false);
@@ -697,7 +698,7 @@ function PostForm({ t, toast, village, post, done, available, setSaving, profile
     {input('title', 'Service title', { required: true, maxLength: 60 })}
     {input('providerName', 'Your name', { required: true, maxLength: 40 })}
     {input('phone', 'Mobile number', { type: 'tel', inputMode: 'numeric', maxLength: 10, required: true, pattern: '[6-9][0-9]{9}', readOnly: true })}
-    <label>{t('Village')}<input name="village" required maxLength="60" defaultValue={post?.village || profile.village || ''} placeholder={exampleText(t, village)} /></label>
+    <label>{t('Village')}<select name="village" required value={selectedVillage} onChange={e => setSelectedVillage(e.target.value)}>{VILLAGES.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
     <div className="location-controls"><button type="button" className="light location-change" disabled={locating} onClick={captureLocation}>
       <LocationPin />{t(locating ? 'Getting location…' : position ? 'Update service location' : 'Add service location')}</button>
       {position && <button type="button" className="link" onClick={() => setPosition(null)}>{t('Remove location')}</button>}</div>
